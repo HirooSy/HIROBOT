@@ -22,12 +22,11 @@ let handler = async (m, { args }) => {
 handler.command = ['slowmode', 'slow']
 handler.description = 'Set or check the slowmode of this channel'
 handler.tags = ['Moderation']
-handler.group = true
 handler.help = [
   { name: 'seconds', description: 'Seconds between messages (0 turns it off)', type: 'integer', min_value: 0, max_value: 21600 }
 ]
 
-handler.platform = { whatsapp: false, discord: { permission: args => (args.seconds === undefined || args.seconds === null ? null : ['manageChannels']) } }
+handler.platform = { whatsapp: false, discord: { permission: args => (args.seconds === undefined || args.seconds === null ? ['group'] : ['group', 'manageChannels']) } }
 
 export default handler
 

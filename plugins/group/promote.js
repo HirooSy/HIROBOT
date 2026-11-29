@@ -25,7 +25,6 @@ let handler = async (m, { conn, text, usedPrefix }) => {
 handler.help = ['promote <@user>']
 handler.tags = ['group', 'admin']
 handler.command = /^promote$/i
-handler.group = true
 
 
 handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: false }

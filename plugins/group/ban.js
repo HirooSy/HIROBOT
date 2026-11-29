@@ -49,7 +49,6 @@ handler.help = [
   { command: 'ban', name: 'reason', description: 'Reason for the ban', type: 'string' },
   { command: 'unban', name: 'userid', description: 'User ID or mention', type: 'string', required: true }
 ]
-handler.group = true
-handler.platform = { whatsapp: false, discord: { permission: ['banMembers'] } }
+handler.platform = { whatsapp: false, discord: { permission: ['group', 'banMembers'] } }
 
 export default handler

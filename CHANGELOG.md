@@ -1,3 +1,44 @@
+<h3>29/November/2026</h3>
+<sub>
+
+```diff
+• Updated AI prompts and bot manager rules to specify that plugin permissions belong in handler.platform instead of separate handler flags.
+• Improved bot admin detection in AI group context resolution by checking both JID and LID identifiers.
+• Removed gemini-2.5-flash-lite from the AI text fallback models list.
+• Added onlyfiles.com as an upload provider in the upload scraper for files up to 100 MB.
+
+________________________
+
+* Edit "lib/package/ai/mcp.js"
+* Edit "lib/package/ai/prompt.txt"
+* Edit "lib/package/ai/tools/plugin.js"
+* Edit "lib/scrapers/src/upload.js"
+* Edit "lib/utils/botsManager.js"
+* Edit "lib/utils/connection.js"
+* Edit "lib/utils/handler.js"
+* Edit "lib/utils/plugins.js"
+* Edit "plugins/group/access.js"
+* Edit "plugins/group/add.js"
+* Edit "plugins/group/ban.js"
+* Edit "plugins/group/fakemsg.js"
+* Edit "plugins/group/info.js"
+* Edit "plugins/group/kick.js"
+* Edit "plugins/group/lock.js"
+* Edit "plugins/group/mute.js"
+* Edit "plugins/group/nickname.js"
+* Edit "plugins/group/prefix.js"
+* Edit "plugins/group/promote.js"
+* Edit "plugins/group/role.js"
+* Edit "plugins/group/setwelcome.js"
+* Edit "plugins/group/slowmode.js"
+* Edit "plugins/main/play.js"
+* Edit "plugins/owner/backup.js"
+* Edit "plugins/tools/say.js"
+* Edit "plugins/tools/upload.js"
++ Add "plugins/group/theme.js"
+```
+</sub>
+
 <h3>28/November/2026</h3>
 <sub>
 
@@ -287,47 +328,6 @@ ________________________
 * Edit "lib/package/voip/voip-deps.js"
 * Edit "lib/package/voip/voipClient.js"
 * Edit "package.json"
-* Edit "plugins/main/play.js"
-* Edit "plugins/owner/call.js"
-* Edit "README.md"
-```
-</sub>
-
-<h3>16/November/2026</h3>
-<sub>
-
-```diff
-• Add VoIP group calls: ad-hoc, group-bound and invited calls with roster tracking, shared key epochs, per-participant media receive and audio mixing
-• Add call links: create a room, get the link of any call (1:1, group or room) with await voip.getLink(callId), preview a link and join through a link
-• Add waiting room controls: approval toggle, admit, deny and heartbeat
-• Add add/ring participant, group raise hand and group call commands to the owner call plugin
-• Add group relay allocation with sender/receiver subscriptions, HBH-FEC descriptors and forwarded packet unwrapping
-• Add rekeyable SRTP/SRTCP contexts and participant ID formatting for group media keys
-• Add call link to play: .play rings the requester into a link call (1:1 fallback), the link is shown in the status as an invite after the requester accepts, only people inside the call see and use the music controls (shown again on every join) and the call ends when nobody is left
-• Fix relay reconnect loop that kept opening UDP sockets and timers after a call had ended
-• Fix libopus WASM memory staying allocated forever, it is now released after the codecs have been idle
-• Reduce call memory: decode-only and encode-only codecs, Int16 audio source buffer and single buffer ffmpeg decoding
-
-________________________
-
-* Edit "lib/package/voip/WaVoipCoordinator.js"
-* Edit "lib/package/voip/call/WaCallManager.js"
-* Edit "lib/package/voip/call/WaCallMediaSession.js"
-* Edit "lib/package/voip/call/call-state.js"
-* Edit "lib/package/voip/crypto/rtcp.js"
-* Edit "lib/package/voip/crypto/srtp.js"
-* Edit "lib/package/voip/crypto/ssrc.js"
-* Edit "lib/package/voip/index.js"
-* Edit "lib/package/voip/media/WaAudioEngine.js"
-* Edit "lib/package/voip/media/audio-codec.js"
-* Edit "lib/package/voip/media/mlow-codec.js"
-* Edit "lib/package/voip/relay/WaManualRelay.js"
-* Edit "lib/package/voip/relay/stun.js"
-* Edit "lib/package/voip/signaling/bridge.js"
-* Edit "lib/package/voip/signaling/signaling.js"
-* Edit "lib/package/voip/types.js"
-* Edit "lib/package/voip/voip-deps.js"
-* Edit "lib/package/voip/voipClient.js"
 * Edit "plugins/main/play.js"
 * Edit "plugins/owner/call.js"
 * Edit "README.md"

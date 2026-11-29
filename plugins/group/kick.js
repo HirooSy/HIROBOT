@@ -32,13 +32,12 @@ let handler = async (m, { args, isOwner, conn, text, usedPrefix, command, platfo
 handler.command = ['kick']
 handler.description = 'Kick a member from the server'
 handler.tags = ['Moderation']
-handler.group = true
 handler.help = [
   { name: 'user', description: 'Member to kick', type: 'user', required: true },
   { name: 'reason', description: 'Reason for the kick', type: 'string' }
 ]
 
-handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: { permission: ['kickMembers'] } }
+handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: { permission: ['group', 'kickMembers'] } }
 
 export default handler
 

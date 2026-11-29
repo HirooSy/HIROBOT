@@ -23,7 +23,6 @@ handler.description = {
   group: 'Open or close the group chat'
 }
 handler.tags = ['Server']
-handler.group = true
 handler.help = [
   'lock',
   'unlock',
@@ -31,6 +30,6 @@ handler.help = [
   { command: 'group', name: 'mode', description: 'open or close', type: 'string', required: true, choices: [{ name: 'open', value: 'open' }, { name: 'close', value: 'close' }] }
 ]
 
-handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: { permission: ['manageChannels'] } }
+handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: { permission: ['group', 'manageChannels'] } }
 
 export default handler

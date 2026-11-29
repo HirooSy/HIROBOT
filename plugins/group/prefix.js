@@ -61,14 +61,13 @@ let handler = async (m, { args, conn, usedPrefix, platform }) => {
 handler.command = ['prefix']
 handler.description = 'Show or change the command prefix for this server or chat'
 handler.tags = ['Settings']
-handler.group = true
 handler.help = [
   { name: 'value', description: 'New prefix (1-5 characters), or "reset"', type: 'string' }
 ]
 
 handler.anyPrefix = true
 
-handler.platform = { whatsapp: { permission: ['admin'] }, discord: { permission: ['manageServer'] } }
+handler.platform = { whatsapp: { permission: ['admin'] }, discord: { permission: ['group', 'manageServer'] } }
 
 export default handler
 

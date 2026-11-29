@@ -62,7 +62,6 @@ handler.help = ['add'].map(v => v + ' @user')
 handler.tags = ['group']
 handler.command = /^(add)$/i
 
-handler.group = true
 handler.fail = null
 handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: false }
 

@@ -93,7 +93,6 @@ handler.description = {
   mute: 'Mute a member of this group or server',
   unmute: 'Remove the timeout from a member'
 }
-handler.group = true
 
 handler.all = async function (m) {
     try {
@@ -172,6 +171,6 @@ handler.all = async function (m) {
     }
 }
 
-handler.platform = { whatsapp: { permission: ['admin'] }, discord: { permission: ['moderateMembers'] } }
+handler.platform = { whatsapp: { permission: ['admin'] }, discord: { permission: ['group', 'moderateMembers'] } }
 
 export default handler

@@ -328,7 +328,6 @@ handler.description = {
   rolepanel: 'Post a message where members react to get roles'
 }
 handler.tags = ['Roles']
-handler.group = true
 handler.help = [
   { command: 'roles', name: 'user', description: 'Member to show roles for (leave empty for all server roles)', type: 'user' },
   { command: 'roleinfo', name: 'role', description: 'Role to inspect', type: 'role', required: true },
@@ -352,7 +351,7 @@ handler.help = [
 
 handler.platform = {
   whatsapp: false,
-  discord: { permission: (args, name) => (['roles', 'roleinfo'].includes(name) ? null : ['manageRoles']) }
+  discord: { permission: (args, name) => (['roles', 'roleinfo'].includes(name) ? ['group'] : ['group', 'manageRoles']) }
 }
 
 export default handler

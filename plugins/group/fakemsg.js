@@ -77,8 +77,7 @@ const handler = async (m, { conn, text }) => {
 handler.help = ['fakemsg'];
 handler.tags = ['group'];
 handler.command = /^fakemsg$/i;
-handler.group = true;
 
-handler.platform = { whatsapp: true, discord: false }
+handler.platform = { whatsapp: { permission: ['group'] }, discord: false }
 
 export default handler;

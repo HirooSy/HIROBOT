@@ -20,13 +20,12 @@ let handler = async (m, { args, isOwner, conn }) => {
 handler.command = ['nickname', 'nick']
 handler.description = 'Change or reset a member nickname'
 handler.tags = ['Moderation']
-handler.group = true
 handler.help = [
   { name: 'user', description: 'Member to rename', type: 'user', required: true },
   { name: 'name', description: 'New nickname, leave empty to reset', type: 'string' }
 ]
 
-handler.platform = { whatsapp: false, discord: { permission: ['manageNicknames'] } }
+handler.platform = { whatsapp: false, discord: { permission: ['group', 'manageNicknames'] } }
 
 export default handler
 

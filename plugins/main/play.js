@@ -1044,13 +1044,13 @@ const toHandler = spec => Object.assign(async (m, extra) => spec.run(compat(m, e
   command: [spec.name, ...(spec.aliases || [])],
   description: spec.description,
   tags: [spec.category || 'Music'],
-  group: !!spec.group,
+  platform: { whatsapp: false, discord: spec.group ? { permission: ['group'] } : true },
   help: spec.help || [],
   hidden: !!spec.hidden,
   prefixOnly: !!spec.prefixOnly
 })
 
-const discordHandlers = commands.map(toHandler).map(h => Object.assign(h, { platform: { whatsapp: false, discord: true } }))
+const discordHandlers = commands.map(toHandler)
 const discordPlay = discordHandlers[0]
 
 const waSessions = (global.waMusicSessions ||= new Map())
