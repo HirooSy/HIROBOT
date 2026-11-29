@@ -69,7 +69,7 @@ async function pushToGitHub(conn, m, args) {
             '.npm',
             'replit.nix',
             '.replit',
-            'run.js',
+            '/run.js',
             '.github/*',
             '!.github/workflows/',
             '.github/workflows/*',
