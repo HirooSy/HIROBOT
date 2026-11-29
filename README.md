@@ -16,7 +16,7 @@
 **[About](#-overview)** ·
 **[AI Agent](#-about-ai-agent)** ·
 **[Website](#-website-configuration)** ·
-**[Message Types](#-message-type)** ·
+**[Message Types](#-message-types)** ·
 **[Install & Run](#-install)** 
 
   </sub>
