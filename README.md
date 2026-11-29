@@ -36,9 +36,9 @@
 
 - [x] Discord & Whatsapp Bot.
 - [x] AI Agent & Chatbot Using Gemini.
-- [x] Audio & Video Call, group calls, call links, and waiting rooms.
+- [x] Audio & Video Call.
 - [x] Multi Sessions.
-- [x] Database native SQL / Mongodb / MySql2.
+- [x] SQL Database.
 - [x] Support AI Rich, Poll, Button Message, Etc.
 - [x] Website using Cloudflared Tunnel.
 - [x] Lightweight & High-performance.
