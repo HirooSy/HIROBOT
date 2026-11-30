@@ -37,9 +37,9 @@ let handler = async (m, { conn, text, usedPrefix, command, platform }) => {
                     if (item.type === 'MP3') {
                         await sendOut(conn, m, { audio: { url: i }, mimetype: 'audio/mpeg' });
                     } else if (item.type === 'JPG') {
-                        await sendOut(conn, m, { image: { url: i }, caption: `- *Caption :* \n${twitterData.description}` });
+                        await sendOut(conn, m, { image: { url: i }, caption: `${twitterData.description}` });
                     } else {
-                        await sendOut(conn, m, { video: { url: i }, caption: `- *Caption :* \n${twitterData.description}` });
+                        await sendOut(conn, m, { video: { url: i }, caption: `${twitterData.description}` });
                     }
                 }
             }
@@ -51,7 +51,7 @@ let handler = async (m, { conn, text, usedPrefix, command, platform }) => {
             for (const i of best.link) {
                 const tmpPath = await fixVideoMetadata(i);
                 try {
-                    await sendOut(conn, m, { video: fs.readFileSync(tmpPath), caption: `- *Caption :* \n${twitterData.description}` });
+                    await sendOut(conn, m, { video: fs.readFileSync(tmpPath), caption: `${twitterData.description}` });
                 } finally {
                     if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
                 }
@@ -65,7 +65,7 @@ let handler = async (m, { conn, text, usedPrefix, command, platform }) => {
                 for (const i of gifEntry.link) {
                     const tmpPath = await gifToMp4(i);
                     try {
-                        await sendOut(conn, m, { video: fs.readFileSync(tmpPath), gifPlayback: true, caption: `- *Caption :* \n${twitterData.description}` });
+                        await sendOut(conn, m, { video: fs.readFileSync(tmpPath), gifPlayback: true, caption: `${twitterData.description}` });
                     } finally {
                         if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
                     }
@@ -77,7 +77,7 @@ let handler = async (m, { conn, text, usedPrefix, command, platform }) => {
         if (platform === 'discord') {
             const pick = videoUrls[0];
             const kind = pick.type === 'MP3' ? 'audio' : pick.type === 'JPG' ? 'image' : 'video';
-            await conn.discord(m.chat, { [kind]: { url: pick.link[0] }, text: `- *Caption :* \n${twitterData.description}` });
+            await conn.discord(m.chat, { [kind]: { url: pick.link[0] }, text: `${twitterData.description}` });
             return;
         }
 

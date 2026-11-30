@@ -1,4 +1,258 @@
-import { getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET } from 'baileys'
+import {
+    getBinaryNodeChild,
+    getBinaryNodeChildren,
+    S_WHATSAPP_NET,
+    prepareWAMessageMedia,
+    generateMessageIDV2,
+    proto,
+    downloadContentFromMessage,
+} from 'baileys'
+import { writeFileSync, readFileSync, unlinkSync } from 'fs'
+import { join } from 'path'
+import { tmpdir } from 'os'
+import { execFile } from 'child_process'
+import { promisify } from 'util'
+import { randomBytes } from 'crypto'
+
+const execFileAsync = promisify(execFile)
+
+function readVarint(buf, pos) {
+    let val = 0
+    let shift = 0
+    while (pos < buf.length) {
+        const b = buf[pos++]
+        val |= (b & 0x7f) << shift
+        if ((b & 0x80) === 0) return [val >>> 0, pos]
+        shift += 7
+    }
+    return [val >>> 0, pos]
+}
+
+function extractLengthDelimitedField(buf, targetTag) {
+    let pos = 0
+    while (pos < buf.length) {
+        const [tag, afterTag] = readVarint(buf, pos)
+        pos = afterTag
+        const wire = tag & 7
+        if (wire === 0) {
+            [, pos] = readVarint(buf, pos)
+        } else if (wire === 1) {
+            pos += 8
+        } else if (wire === 2) {
+            const [len, afterLen] = readVarint(buf, pos)
+            const end = afterLen + len
+            if (tag === targetTag && end <= buf.length) {
+                return buf.subarray(afterLen, end)
+            }
+            pos = end
+        } else if (wire === 5) {
+            pos += 4
+        } else {
+            break
+        }
+    }
+    return null
+}
+
+function ensureAudioStickerPatched() {
+    const M = proto?.Message
+    if (!M) return
+
+    if (!M.__audioStickerPatchedV3) {
+        if (M.StickerMessage) {
+            const prevStickerEncode = M.StickerMessage.encode
+            M.StickerMessage.encode = function (message, writer) {
+                const audio = message?.audioMessage
+                if (audio && Object.prototype.hasOwnProperty.call(message, 'audioMessage')) {
+                    delete message.audioMessage
+                }
+                const w = prevStickerEncode.call(this, message, writer)
+                if (audio && M.AudioMessage) {
+                    message.audioMessage = audio
+                    M.AudioMessage.encode(audio, w.uint32(210).fork()).ldelim()
+                }
+                return w
+            }
+        }
+
+        const prevMsgEncode = M.encode
+        M.encode = function (message, writer) {
+            const asm = message?.audioStickerMessage
+            if (asm) {
+                if (Object.prototype.hasOwnProperty.call(message, 'stickerMessage')) {
+                    delete message.stickerMessage
+                }
+                if (Object.prototype.hasOwnProperty.call(message, 'audioStickerMessage')) {
+                    delete message.audioStickerMessage
+                }
+            }
+            const w = prevMsgEncode.call(this, message, writer)
+            if (asm && M.FutureProofMessage) {
+                message.audioStickerMessage = asm
+                M.FutureProofMessage.encode(asm, w.uint32(1074).fork()).ldelim()
+            }
+            return w
+        }
+
+        M.__audioStickerPatchedV3 = true
+    }
+
+    if (!M.__audioStickerDecodePatched) {
+        if (M.StickerMessage?.decode) {
+            const prevStickerDecode = M.StickerMessage.decode
+            M.StickerMessage.decode = function (r, l, e) {
+                const buf = r instanceof Uint8Array ? r : r?.buf
+                const startPos = r instanceof Uint8Array ? 0 : (r?.pos ?? 0)
+                const m = prevStickerDecode.call(this, r, l, e)
+                if (buf instanceof Uint8Array && M.AudioMessage && !m.audioMessage) {
+                    const endPos = r instanceof Uint8Array ? (l === undefined ? buf.length : l) : (r?.pos ?? buf.length)
+                    const rawAudio = extractLengthDelimitedField(buf.subarray(startPos, endPos), 210)
+                    if (rawAudio) {
+                        try {
+                            m.audioMessage = M.AudioMessage.decode(rawAudio)
+                        } catch {}
+                    }
+                }
+                return m
+            }
+        }
+
+        if (M.decode) {
+            const prevMsgDecode = M.decode
+            M.decode = function (r, l, e) {
+                const buf = r instanceof Uint8Array ? r : r?.buf
+                const startPos = r instanceof Uint8Array ? 0 : (r?.pos ?? 0)
+                const m = prevMsgDecode.call(this, r, l, e)
+                if (buf instanceof Uint8Array && M.FutureProofMessage && !m.audioStickerMessage) {
+                    const endPos = r instanceof Uint8Array ? (l === undefined ? buf.length : l) : (r?.pos ?? buf.length)
+                    const rawAsm = extractLengthDelimitedField(buf.subarray(startPos, endPos), 1074)
+                    if (rawAsm) {
+                        try {
+                            m.audioStickerMessage = M.FutureProofMessage.decode(rawAsm)
+                        } catch {}
+                    }
+                }
+                return m
+            }
+        }
+
+        M.__audioStickerDecodePatched = true
+    }
+}
+
+ensureAudioStickerPatched()
+
+function saveAudioStickerCache(id, entry) {
+    if (!id || !entry?.stickerBuffer || !entry?.audioBuffer) return
+    globalThis.__audioStickerCache = globalThis.__audioStickerCache || new Map()
+    globalThis.__audioStickerCache.set(id, entry)
+    if (globalThis.__audioStickerCache.size > 50) {
+        const oldest = globalThis.__audioStickerCache.keys().next().value
+        globalThis.__audioStickerCache.delete(oldest)
+    }
+}
+
+async function downloadFromNode(mediaObj, mediaType) {
+    const stream = await downloadContentFromMessage(mediaObj, mediaType)
+    const chunks = []
+    for await (const chunk of stream) chunks.push(chunk)
+    return Buffer.concat(chunks)
+}
+
+async function videoToAudioStickerData(videoBuffer) {
+    const tmpId = randomBytes(6).toString('hex')
+    const inPath = join(tmpdir(), `upch_as_${tmpId}.mp4`)
+    const webpPath = join(tmpdir(), `upch_as_${tmpId}.webp`)
+    const oggPath = join(tmpdir(), `upch_as_${tmpId}.ogg`)
+
+    try {
+        writeFileSync(inPath, videoBuffer)
+
+        const profiles = [[10, 50], [8, 36], [6, 24], [5, 16]]
+        let stickerBuffer = null
+        for (const [fps, qv] of profiles) {
+            await execFileAsync('ffmpeg', [
+                '-y', '-i', inPath, '-t', '25',
+                '-vf', `fps=${fps},scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,setsar=1`,
+                '-c:v', 'libwebp', '-lossless', '0', '-compression_level', '6', '-q:v', String(qv), '-loop', '0', '-preset', 'picture', '-an', '-vsync', '0',
+                webpPath
+            ])
+            stickerBuffer = readFileSync(webpPath)
+            if (stickerBuffer.length <= 880 * 1024) break
+        }
+
+        const { stderr } = await execFileAsync('ffmpeg', [
+            '-y', '-i', inPath, '-vn', '-map', '0:a:0', '-t', '25',
+            '-af', 'aresample=48000:async=1:first_pts=0',
+            '-c:a', 'libopus', '-b:a', '48k', '-vbr', 'on', '-compression_level', '10',
+            '-ac', '1', '-ar', '48000', '-application', 'audio', '-avoid_negative_ts', 'make_zero', '-f', 'ogg',
+            oggPath
+        ])
+        const audioBuffer = readFileSync(oggPath)
+        const matches = [...String(stderr || '').matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)]
+        const last = matches[matches.length - 1]
+        const sec = last ? Math.round(Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3])) : 5
+
+        return {
+            stickerBuffer,
+            audioBuffer,
+            isAnimated: true,
+            audioSeconds: Math.max(1, Math.min(25, sec || 5)),
+            waveform: Buffer.alloc(64).map(() => Math.floor(Math.random() * 100))
+        }
+    } finally {
+        try { unlinkSync(inPath) } catch {}
+        try { unlinkSync(webpPath) } catch {}
+        try { unlinkSync(oggPath) } catch {}
+    }
+}
+
+async function sendAudioStickerToChannel(conn, targetJid, { stickerBuffer, audioBuffer, isAnimated, audioSeconds, waveform }) {
+    ensureAudioStickerPatched()
+
+    const preparedSticker = await prepareWAMessageMedia(
+        { sticker: stickerBuffer, isAnimated: Boolean(isAnimated) },
+        { upload: conn.waUploadToServer, jid: '@newsletter' }
+    )
+
+    const { audioMessage } = await prepareWAMessageMedia(
+        { audio: audioBuffer, mimetype: 'audio/ogg; codecs=opus', ptt: true },
+        { upload: conn.waUploadToServer, jid: '@newsletter' }
+    )
+
+    audioMessage.ptt = true
+    audioMessage.mimetype = 'audio/ogg; codecs=opus'
+    audioMessage.seconds = audioSeconds || 5
+    if (!audioMessage.waveform || !audioMessage.waveform.length) {
+        audioMessage.waveform = waveform || Buffer.alloc(64).map(() => Math.floor(Math.random() * 100))
+    }
+
+    preparedSticker.stickerMessage.isAnimated = Boolean(isAnimated)
+    preparedSticker.stickerMessage.audioMessage = audioMessage
+
+    const payload = {
+        audioStickerMessage: { message: preparedSticker },
+        messageContextInfo: { messageSecret: randomBytes(32) }
+    }
+
+    const node = {
+        tag: 'message',
+        attrs: {
+            to: targetJid,
+            id: generateMessageIDV2(),
+            type: 'media'
+        },
+        content: [
+            {
+                tag: 'plaintext',
+                attrs: { mediatype: 'sticker' },
+                content: proto.Message.encode(payload).finish()
+            }
+        ]
+    }
+
+    return await conn.query(node)
+}
 
 const CHANNEL_LINK = /whatsapp\.com\/channel\/([A-Za-z0-9_-]+)/i
 const NEWSLETTER_JID = /^\d+@newsletter$/
@@ -165,11 +419,10 @@ async function upChannel(m, { conn, args, usedPrefix, command, isOwner }) {
     if (!isOwner) return global.dfail('owner', m, conn)
     const input = args.find(a => CHANNEL_LINK.test(a) || NEWSLETTER_JID.test(a))
     if (!input) {
-        throw `Usage: ${usedPrefix + command} <channel link> [question]\nReply to the message you want to send.`
+        throw `Usage: ${usedPrefix + command} <channel link> [question|audiosticker]\nReply to the message you want to send.`
     }
     if (!m.quoted) throw 'Reply to the message you want to send to the channel.'
 
-    const { downloadContentFromMessage, prepareWAMessageMedia, generateWAMessageFromContent } = await import('baileys')
     const flags = args.filter(a => a !== input).map(a => a.toLowerCase().replace(/^-+/, ''))
     const q = m.quoted
     const meta = await fetchMetadata(conn, input)
@@ -181,34 +434,46 @@ async function upChannel(m, { conn, args, usedPrefix, command, isOwner }) {
     }
 
     const chJid = meta.id
-    const stc = q?.message?.stickerMessage
-    const aud = q?.message?.audioMessage
+    const channel = { id: meta.id, name: meta.thread_metadata?.name?.text || meta.name || input }
 
-    if (stc && aud) {
-        const dl = async (msg, type) => {
-            const s = await downloadContentFromMessage(msg, type)
-            const c = []
-            for await (const x of s) c.push(x)
-            return Buffer.concat(c)
-        }
-        const [sBuf, aBuf] = await Promise.all([dl(q, 'sticker'), dl(q, 'audio')])
-        const [sMed, aMed] = await Promise.all([
-            prepareWAMessageMedia({ sticker: sBuf }, { upload: conn.waUploadToServer, jid: chJid }),
-            prepareWAMessageMedia({ audio: aBuf, mimetype: aud.mimetype || 'audio/ogg; codecs=opus', ptt: aud.ptt ?? true }, { upload: conn.waUploadToServer, jid: chJid })
-        ])
-        if (stc.isAnimated) sMed.stickerMessage.isAnimated = true
-        sMed.stickerMessage.audioMessage = aMed.audioMessage
-        const msg = generateWAMessageFromContent(chJid, { stickerMessage: sMed.stickerMessage }, { userJid: conn.user?.id })
-        await conn.relayMessage(chJid, msg.message, { messageId: msg.key.id })
-        return m.reply('Done (sticker-sound)')
+    const cachedAudioSticker = q?.id ? globalThis.__audioStickerCache?.get(q.id) : null
+    const rawQuotedMsg = q?.message || q?.fakeObj?.message || {}
+    const asmSticker = rawQuotedMsg?.audioStickerMessage?.message?.stickerMessage
+    const plainSticker = rawQuotedMsg?.stickerMessage
+    const audioStickerObj = asmSticker || plainSticker
+    const embeddedAudioObj = audioStickerObj?.audioMessage || rawQuotedMsg?.audioStickerMessage?.message?.audioMessage || rawQuotedMsg?.audioMessage || null
+
+    if (cachedAudioSticker) {
+        await sendAudioStickerToChannel(conn, chJid, cachedAudioSticker)
+        return m.reply(`Sent audiosticker to ${channel.name}.`)
     }
 
+    if (audioStickerObj && embeddedAudioObj) {
+        const [stickerBuffer, audioBuffer] = await Promise.all([
+            downloadFromNode(audioStickerObj, 'sticker').catch(() => q.download?.()),
+            downloadFromNode(embeddedAudioObj, 'audio')
+        ])
+        await sendAudioStickerToChannel(conn, chJid, {
+            stickerBuffer,
+            audioBuffer,
+            isAnimated: Boolean(audioStickerObj.isAnimated),
+            audioSeconds: Number(embeddedAudioObj.seconds || 5),
+            waveform: embeddedAudioObj.waveform || null
+        })
+        return m.reply(`Sent audiosticker to ${channel.name}.`)
+    }
+
+    const wantAudioSticker = flags.some(f => /^(audiosticker|stikeraudio|stickeraudio|as)$/.test(f))
     const asQuestion = flags.includes('question') || flags.includes('q') || q.mtype === 'questionMessage'
-    const channel = { id: meta.id, name: meta.thread_metadata?.name?.text || meta.name || input }
     let label
 
     try {
-        if (/^pollCreationMessage/.test(q.mtype)) {
+        if (wantAudioSticker && q.mtype === 'videoMessage') {
+            label = 'audiosticker'
+            const videoBuffer = await q.download()
+            const converted = await videoToAudioStickerData(videoBuffer)
+            await sendAudioStickerToChannel(conn, chJid, converted)
+        } else if (/^pollCreationMessage/.test(q.mtype)) {
             label = 'poll'
             await conn.sendMessage(channel.id, { poll: buildPoll(q) })
         } else if (asQuestion) {
@@ -321,6 +586,30 @@ async function statusChannel(m, { conn, args, usedPrefix, command }) {
 let handler = async (m, ctx) => {
     if (/^up(ch|channel)$/i.test(ctx.command)) return upChannel(m, ctx)
     return statusChannel(m, ctx)
+}
+
+handler.before = async function (m) {
+    if (!m?.id || !m?.message) return
+    const asmSticker = m.message?.audioStickerMessage?.message?.stickerMessage
+    const plainSticker = m.message?.stickerMessage
+    const stickerObj = asmSticker || plainSticker
+    const audioObj = stickerObj?.audioMessage || m.message?.audioStickerMessage?.message?.audioMessage
+    if (!stickerObj || !audioObj) return
+    if (globalThis.__audioStickerCache?.has(m.id)) return
+
+    try {
+        const [stickerBuffer, audioBuffer] = await Promise.all([
+            downloadFromNode(stickerObj, 'sticker'),
+            downloadFromNode(audioObj, 'audio')
+        ])
+        saveAudioStickerCache(m.id, {
+            stickerBuffer,
+            audioBuffer,
+            isAnimated: Boolean(stickerObj.isAnimated),
+            audioSeconds: Number(audioObj.seconds || 5),
+            waveform: audioObj.waveform || null
+        })
+    } catch {}
 }
 
 handler.help = ['upchannel', 'statuschannel'].map(v => v + " <url>")

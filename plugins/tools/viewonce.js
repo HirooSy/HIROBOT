@@ -1,8 +1,18 @@
-const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'audioMessage']
+const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'ptvMessage', 'audioMessage']
+const VIEW_ONCE_KEYS = ['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension']
+const WRAPPER_KEYS = [...VIEW_ONCE_KEYS, 'ephemeralMessage', 'documentWithCaptionMessage', 'deviceSentMessage', 'editedMessage', 'associatedChildMessage']
 
-const unwrapMessage = message => {
-    const inner = message?.viewOnceMessage || message?.viewOnceMessageV2 || message?.viewOnceMessageV2Extension || message?.ephemeralMessage
-    return inner?.message ? unwrapMessage(inner.message) : message
+const unwrapMessage = (message, depth = 0) => {
+    if (!message || typeof message !== 'object' || depth > 10) return message
+    const key = WRAPPER_KEYS.find(k => message[k]?.message)
+    return key ? unwrapMessage(message[key].message, depth + 1) : message
+}
+
+const hasViewOnceWrapper = (message, depth = 0) => {
+    if (!message || typeof message !== 'object' || depth > 10) return false
+    if (VIEW_ONCE_KEYS.some(k => message[k]?.message)) return true
+    const key = WRAPPER_KEYS.find(k => message[k]?.message)
+    return key ? hasViewOnceWrapper(message[key].message, depth + 1) : false
 }
 
 const getMedia = message => {
@@ -11,9 +21,13 @@ const getMedia = message => {
     return type ? { type, media: content[type] } : null
 }
 
+const isViewOnceMessage = message => hasViewOnceWrapper(message) || getMedia(message)?.media?.viewOnce === true
+
+const hasMediaKey = key => !!(key?.length || key?.data?.length)
+
 const hasMediaContent = message => {
-    const found = getMedia(message)
-    return !!(found?.media?.url || found?.media?.directPath)
+    const media = getMedia(message)?.media
+    return !!(hasMediaKey(media?.mediaKey) && (media.url || media.directPath))
 }
 
 const waitForFullMessage = (conn, id, timeout = 30000) => new Promise((resolve, reject) => {
@@ -34,14 +48,6 @@ const waitForFullMessage = (conn, id, timeout = 30000) => new Promise((resolve, 
 let handler = async (m, { conn }) => {
     if (!m.quoted) throw 'where\'s message?'
 
-    const isViewOnce =
-    m.quoted.viewOnce === true ||
-    m.quoted.msg?.viewOnce === true ||
-    m.quoted.message?.imageMessage?.viewOnce === true ||
-    m.quoted.message?.videoMessage?.viewOnce === true ||
-    m.quoted.message?.audioMessage?.viewOnce === true
-    if (!isViewOnce) throw 'That\'s not a viewOnce message'
-
     const contextInfo = m.msg?.contextInfo || {}
     const id = contextInfo.stanzaId || m.quoted.id
     const key = {
@@ -51,7 +57,17 @@ let handler = async (m, { conn }) => {
         ...(m.isGroup ? { participant: contextInfo.participant } : {})
     }
 
-    let full = [conn.loadMessage?.(m.chat, id), conn.loadMessage?.(id)].find(msg => hasMediaContent(msg?.message))
+    const stored = [conn.loadMessage?.(m.chat, id), conn.loadMessage?.(id)].filter(Boolean)
+    let full = stored.find(msg => hasMediaContent(msg.message))
+
+    const isViewOnce =
+        m.quoted.viewOnce === true ||
+        m.quoted.msg?.viewOnce === true ||
+        isViewOnceMessage(contextInfo.quotedMessage) ||
+        isViewOnceMessage(m.quoted.message) ||
+        stored.some(msg => isViewOnceMessage(msg.message))
+    if (!isViewOnce) throw 'That\'s not a viewOnce message'
+
     if (!full) {
         const pending = waitForFullMessage(conn, id)
         pending.catch(() => {})
@@ -64,7 +80,7 @@ let handler = async (m, { conn }) => {
     }
 
     const { type: mtype, media } = getMedia(full.message)
-    const buffer = await conn.downloadM(media, mtype.replace(/message/i, ''), {})
+    const buffer = await conn.downloadM(media, mtype === 'ptvMessage' ? 'video' : mtype.replace(/message/i, ''), {})
     if (!buffer?.length) throw 'View once content is empty, try again later.'
 
     const caption = media.caption || ''
@@ -72,6 +88,7 @@ let handler = async (m, { conn }) => {
     let fileName
     switch (mtype) {
         case 'videoMessage':
+        case 'ptvMessage':
             fileName = 'video.mp4'
             break
         case 'audioMessage':

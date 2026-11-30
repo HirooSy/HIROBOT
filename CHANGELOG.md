@@ -1,3 +1,24 @@
+<h3>30/November/2026</h3>
+<sub>
+
+```diff
+• Retain view-once media messages and their media keys in the in-memory store in lib/utils/connection.js.
+• Improve view-once message detection, unwrapping, and media key validation in plugins/tools/viewonce.js.
+• Add audio sticker protobuf patching and media helpers to plugins/main/channel.js.
+• Remove the Caption prefix from downloaded media in plugins/dl/x.js.
+• Update @hiroosy/baileys-lite to ^0.4.7 in package.json and remove the outdated view-once browser comment in config.example.js.
+
+________________________
+
+* Edit "config.example.js"
+* Edit "lib/utils/connection.js"
+* Edit "package.json"
+* Edit "plugins/dl/x.js"
+* Edit "plugins/main/channel.js"
+* Edit "plugins/tools/viewonce.js"
+```
+</sub>
+
 <h3>29/November/2026</h3>
 <sub>
 
@@ -295,41 +316,5 @@ ________________________
 * Edit "plugins/owner/backup.js"
 * Edit "plugins/owner/files.js"
 * Edit "plugins/owner/grep.js"
-```
-</sub>
-
-<h3>18/November/2026</h3>
-<sub>
-
-```diff
-• Refactor VoIP call engine, media sessions, and signaling handlers for improved reliability, memory efficiency, and group call support
-• Update play and owner call plugins to integrate refined VoIP coordination and improved media handling
-• Minor documentation improvements and dependency configuration adjustments
-
-________________________
-
-* Edit "lib/package/voip/WaVoipCoordinator.js"
-* Edit "lib/package/voip/call/WaCallManager.js"
-* Edit "lib/package/voip/call/WaCallMediaSession.js"
-* Edit "lib/package/voip/call/call-state.js"
-* Edit "lib/package/voip/crypto/rtcp.js"
-* Edit "lib/package/voip/crypto/srtp.js"
-* Edit "lib/package/voip/crypto/ssrc.js"
-* Edit "lib/package/voip/index.js"
-* Edit "lib/package/voip/media/WaAudioEngine.js"
-* Edit "lib/package/voip/media/audio-codec.js"
-* Edit "lib/package/voip/media/mlow-codec.js"
-* Edit "lib/package/voip/relay/WaManualRelay.js"
-* Edit "lib/package/voip/relay/sctp/association.js"
-* Edit "lib/package/voip/relay/stun.js"
-* Edit "lib/package/voip/signaling/bridge.js"
-* Edit "lib/package/voip/signaling/signaling.js"
-* Edit "lib/package/voip/types.js"
-* Edit "lib/package/voip/voip-deps.js"
-* Edit "lib/package/voip/voipClient.js"
-* Edit "package.json"
-* Edit "plugins/main/play.js"
-* Edit "plugins/owner/call.js"
-* Edit "README.md"
 ```
 </sub>
