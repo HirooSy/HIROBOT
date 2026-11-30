@@ -120,7 +120,7 @@ async function spotifyFallback(input) {
   } else {
     const videoId = youtubeId.exec(input)?.[1]
     if (!videoId) return null
-    const meta = await global.scraper.ytsearch.search({ videoId })
+    const meta = await global.scraper.youtube.search({ videoId })
     if (!meta?.title) return null
     result = await spotify.spotifyDownloadByTrack(meta.title, meta.author?.name)
   }
@@ -130,7 +130,7 @@ async function spotifyFallback(input) {
 }
 
 async function fetchYoutube(track) {
-  const scraper = global.scraper?.ytdl
+  const scraper = global.scraper?.youtube
   if (!scraper) throw new MusicError('YouTube downloader is not available.')
 
   let lastError = null
@@ -214,21 +214,21 @@ function toVideo(song) {
 }
 
 async function musicSearch(query) {
-  const search = global.scraper?.spotify?.ytmSearch
+  const search = global.scraper?.['yt-music']?.ytmSearch
   if (typeof search !== 'function') throw new MusicError('Music search is not available.')
   const songs = await search(query)
   return songs.map(toVideo)
 }
 
 async function relatedSongs(videoId) {
-  const radio = global.scraper?.spotify?.ytmRadio
+  const radio = global.scraper?.['yt-music']?.ytmRadio
   if (typeof radio !== 'function') return []
   const songs = await radio(videoId).catch(() => [])
   return songs.map(toVideo)
 }
 
 async function resolveTrack(query, requestedBy) {
-  const yts = global.scraper?.ytsearch?.search
+  const yts = global.scraper?.youtube?.search
   if (typeof yts !== 'function') throw new MusicError('YouTube search is not available.')
   const link = /https?:\/\/\S+/i.exec(query)?.[0]
 
@@ -299,7 +299,7 @@ function pickRandom(pool) {
 async function seedArtist(seed) {
   if (seed.author) return seed.author
   const videoId = youtubeId.exec(seed.url || '')?.[1]
-  const search = global.scraper?.ytsearch?.search
+  const search = global.scraper?.youtube?.search
   if (!videoId || typeof search !== 'function') return ''
   const meta = await search({ videoId }).catch(() => null)
   return meta?.author?.name || ''
@@ -1393,7 +1393,7 @@ async function startWaSession(m, { conn, usedPrefix }, track) {
 
 async function waFetchMedia(input, isVideo) {
   try {
-    return await global.scraper.ytdl.ytdl(isVideo ? 'video' : 'audio', input)
+    return await global.scraper.youtube.ytdl(isVideo ? 'video' : 'audio', input)
   } catch (err) {
     if (isVideo) throw err
     const fallback = await spotifyFallback(input).catch(() => null)
@@ -1417,7 +1417,7 @@ async function waFileTrack(input, isVideo) {
 }
 
 async function waStreamTrack(input, { autoplay = false } = {}) {
-  const scraper = global.scraper?.ytdl
+  const scraper = global.scraper?.youtube
   if (typeof scraper?.ytdlUrl !== 'function') return null
   const info = await scraper.ytdlUrl('audio', input).catch(() => null)
   if (!info?.url) return null
@@ -1506,7 +1506,7 @@ async function waAutoplayAppend(session) {
 }
 
 async function waSearchInput(query, isVideo) {
-  if (isVideo) return (await global.scraper.ytsearch.search(query)).videos[0]?.url
+  if (isVideo) return (await global.scraper.youtube.search(query)).videos[0]?.url
   return (await musicSearch(query))[0]?.url
 }
 

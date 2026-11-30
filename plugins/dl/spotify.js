@@ -15,7 +15,7 @@ let handler = async(m, { conn, usedPrefix, command, text, platform }) => {
 
         let result
         try {
-            result = await global.scraper.spotify.spotifyDownloadByTrack(track.t, track.a, track.al, track.c)
+            result = await global.scraper.spotify.spotifyDownloadByTrack(track.t, track.a, track.al, track.c, track.i)
         } catch (err) {
             return m.reply(`- Failed to get song data.\n- Debug: ${err.message}`)
         }
@@ -32,6 +32,7 @@ let handler = async(m, { conn, usedPrefix, command, text, platform }) => {
                 label: v.title.slice(0, 100),
                 description: `${v.artists.join(', ')} · ${v.duration}`.slice(0, 100),
                 action: `spotify --pick ${Buffer.from(JSON.stringify({
+                    i: v.id,
                     t: v.title,
                     a: v.artists.join(', '),
                     al: v.album?.name || null,
@@ -51,6 +52,7 @@ let handler = async(m, { conn, usedPrefix, command, text, platform }) => {
 
         const rows = res.results.map((v, i) => {
             const payload = Buffer.from(JSON.stringify({
+                i : v.id,
                 t : v.title,
                 a : v.artists.join(', '),
                 al: v.album?.name || null,
@@ -102,7 +104,7 @@ let handler = async(m, { conn, usedPrefix, command, text, platform }) => {
         }
 
         if (!result) {
-            return m.reply("- Failed to get song data.\n- Debug: track not found on spotsaver.net")
+            return m.reply("- Failed to get song data.\n- Debug: track not found")
         }
 
         return sendTrackResult(m, conn, chat, result)

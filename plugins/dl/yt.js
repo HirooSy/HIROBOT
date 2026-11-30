@@ -1,5 +1,5 @@
-const { search: yts } = global.scraper.ytsearch
-const { ytdl } = global.scraper.ytdl
+const { search: yts } = global.scraper.youtube
+const { ytdl } = global.scraper.youtube
 
 function isLink(text) {
     return String(text || '').match(/https?:\/\/\S+/gi)

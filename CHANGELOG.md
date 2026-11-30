@@ -2,6 +2,10 @@
 <sub>
 
 ```diff
+• Consolidated YouTube search and download scrapers into lib/scrapers/src/youtube.js and separated YouTube Music into lib/scrapers/src/yt-music.js, removing ytdl.js and ytsearch.js.
+• Updated lib/scrapers/src/spotify.js to use the musicfab.io API instead of spotsaver.net for Spotify track downloads.
+• Updated plugins/dl/spotify.js to pass the track ID to spotifyDownloadByTrack and adjusted its not-found error message.
+• Updated plugins/dl/yt.js, plugins/main/play.js, and lib/package/ai/mcp.js to reference the new youtube and yt-music scrapers.
 • Upgrade the baileys dependency to version 0.4.8 in package.json to ensure compatibility and stability.
 • Refactor view-once message unwrapping logic in plugins/tools/viewonce.js for better maintainability.
 • Remove redundant view-once message handling utilities from lib/utils/connection.js to clean up the codebase.
@@ -20,6 +24,15 @@ ________________________
 * Edit "plugins/dl/x.js"
 * Edit "plugins/main/channel.js"
 * Edit "plugins/tools/viewonce.js"
+* Edit "lib/package/ai/mcp.js"
+* Edit "lib/scrapers/src/spotify.js"
+- Delete "lib/scrapers/src/ytdl.js"
+- Delete "lib/scrapers/src/ytsearch.js"
+* Edit "plugins/dl/spotify.js"
+* Edit "plugins/dl/yt.js"
+* Edit "plugins/main/play.js"
++ Add "lib/scrapers/src/youtube.js"
++ Add "lib/scrapers/src/yt-music.js"
 ```
 </sub>
 
