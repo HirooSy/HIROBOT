@@ -34,6 +34,8 @@ const tmpDir = path.join(os.tmpdir(), 'hirobot-music')
 const maxTrackBytes = 80 * 1024 * 1024
 const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0'
 const sessions = (global.discordMusicSessions ||= new Map())
+const videoMeta = new Map()
+const soundcloudNoise = new Set(['official', 'video', 'audio', 'lyrics', 'lyric', 'mv', 'hd', 'hq', '4k', 'visualizer'])
 let ffmpegOk = null
 
 if (!global.discordMusicReady) {
@@ -111,22 +113,106 @@ async function saveUrl(url) {
   }
 }
 
-async function spotifyFallback(input) {
+function clockSeconds(text) {
+  return String(text || '').split(':').reduce((total, part) => total * 60 + (Number(part) || 0), 0)
+}
+
+async function videoMetaOf(videoId, hint = {}) {
+  const known = videoMeta.get(videoId) || {}
+  const title = [hint.title, known.title].find(text => text && !/^https?:\/\//i.test(text))
+  let meta = null
+  if (title) {
+    meta = {
+      title,
+      author: hint.author || known.author || '',
+      seconds: known.seconds || clockSeconds(hint.duration)
+    }
+  } else {
+    const search = global.scraper?.youtube?.search
+    const found = typeof search === 'function' ? await search({ videoId }).catch(() => null) : null
+    if (found?.title) meta = { title: found.title, author: found.author?.name || '', seconds: Number(found.seconds) || 0 }
+  }
+  if (!meta) return null
+  return { ...meta, author: String(meta.author || '').replace(/\s*-\s*Topic$/i, '').trim() }
+}
+
+function titleWords(text) {
+  return String(text || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+}
+
+function plainTitle(text) {
+  const original = String(text || '').trim()
+  return original.replace(/[(\[{][^)\]}]*[)\]}]/g, ' ').replace(/\s+/g, ' ').trim() || original
+}
+
+async function fetchBuffer(url) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': userAgent, Accept: '*/*' },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(120000)
+  })
+  if (!res.ok) throw new MusicError(`Audio source returned ${res.status}`)
+  if (Number(res.headers.get('content-length')) > maxTrackBytes) throw new MusicError('Track is too large')
+  return Buffer.from(await res.arrayBuffer())
+}
+
+function soundcloudCandidates(results, meta) {
+  const wanted = [...new Set(titleWords(plainTitle(meta.title)))].filter(word => !soundcloudNoise.has(word))
+  if (!wanted.length) return []
+  return (results || [])
+    .map(track => {
+      const have = new Set(titleWords(`${track.title} ${track.artist}`))
+      const score = wanted.filter(word => have.has(word)).length / wanted.length
+      const gap = meta.seconds && track.duration_sec ? Math.abs(track.duration_sec - meta.seconds) : 0
+      const closeEnough = !meta.seconds || !track.duration_sec || gap <= Math.max(20, meta.seconds * 0.15)
+      return { track, score, gap, closeEnough }
+    })
+    .filter(item => item.track.permalink_url && item.score >= 0.6 && item.closeEnough)
+    .sort((a, b) => b.score - a.score || a.gap - b.gap)
+    .slice(0, 3)
+    .map(item => item.track)
+}
+
+async function soundcloudFallback(meta) {
+  const soundcloud = global.scraper?.soundcloud
+  if (typeof soundcloud?.search !== 'function' || typeof soundcloud?.get !== 'function') return null
+  const title = plainTitle(meta.title)
+  const query = meta.author && !title.toLowerCase().includes(meta.author.toLowerCase()) ? `${title} ${meta.author}` : title
+  const candidates = soundcloudCandidates(await soundcloud.search(query), meta)
+  for (const track of candidates) {
+    try {
+      const data = await soundcloud.get(track.permalink_url)
+      const source = data?.kind === 'track' ? data.download : null
+      if (!source) continue
+      const hls = /\.m3u8/i.test(source)
+      if (hls && (typeof soundcloud.hlsToMp3 !== 'function' || !hasFfmpeg())) continue
+      const buffer = hls ? await soundcloud.hlsToMp3(source) : await fetchBuffer(source)
+      if (!buffer?.length || buffer.length > maxTrackBytes) continue
+      if (meta.seconds && buffer.length < meta.seconds * 8000) continue
+      return { title: data.title || meta.title, duration: '', buffer }
+    } catch {}
+  }
+  return null
+}
+
+async function spotifyFallback(input, meta) {
   const spotify = global.scraper?.spotify
   if (typeof spotify?.spotifyDownloadByTrack !== 'function') return null
-  let result = null
-  if (/open\.spotify\.com/i.test(input)) {
-    result = await spotify.spotifyDownloadByUrl(input)
-  } else {
-    const videoId = youtubeId.exec(input)?.[1]
-    if (!videoId) return null
-    const meta = await global.scraper.youtube.search({ videoId })
-    if (!meta?.title) return null
-    result = await spotify.spotifyDownloadByTrack(meta.title, meta.author?.name)
-  }
+  const result = meta
+    ? await spotify.spotifyDownloadByTrack(meta.title, meta.author)
+    : await spotify.spotifyDownloadByUrl(input)
   const buffer = result?.links?.mp3
   if (!buffer?.length) return null
   return { title: result.metadata?.name, duration: '', buffer }
+}
+
+async function audioFallback(input, hint) {
+  if (/open\.spotify\.com/i.test(input)) return spotifyFallback(input)
+  const videoId = youtubeId.exec(input)?.[1]
+  if (!videoId) return null
+  const meta = await videoMetaOf(videoId, hint)
+  if (!meta) return null
+  return (await spotifyFallback(input, meta).catch(() => null)) || (await soundcloudFallback(meta).catch(() => null))
 }
 
 async function fetchYoutube(track) {
@@ -152,7 +238,7 @@ async function fetchYoutube(track) {
       lastError = err
     }
   }
-  const fallback = await spotifyFallback(track.url).catch(() => null)
+  const fallback = await audioFallback(track.url, track).catch(() => null)
   if (fallback) {
     const file = tempFile()
     await fs.promises.writeFile(file, fallback.buffer)
@@ -202,15 +288,18 @@ function makeTrack(info, requestedBy, { autoplay = false } = {}) {
 }
 
 function toVideo(song) {
-  return {
+  const video = {
     videoId: song.videoId,
     url: `https://www.youtube.com/watch?v=${song.videoId}`,
     title: song.title,
     author: song.subtitle?.split(/\s*•\s*/)[0] || '',
     thumbnail: song.thumbnail,
     timestamp: song.duration || '',
-    seconds: song.duration?.split(':').reduce((total, part) => total * 60 + Number(part), 0) || 0
+    seconds: clockSeconds(song.duration)
   }
+  videoMeta.set(video.videoId, { title: video.title, author: video.author, seconds: video.seconds })
+  if (videoMeta.size > 500) videoMeta.delete(videoMeta.keys().next().value)
+  return video
 }
 
 async function musicSearch(query) {
@@ -1396,7 +1485,7 @@ async function waFetchMedia(input, isVideo) {
     return await global.scraper.youtube.ytdl(isVideo ? 'video' : 'audio', input)
   } catch (err) {
     if (isVideo) throw err
-    const fallback = await spotifyFallback(input).catch(() => null)
+    const fallback = await audioFallback(input).catch(() => null)
     if (fallback) return fallback
     throw err
   }
