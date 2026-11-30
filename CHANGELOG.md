@@ -2,6 +2,10 @@
 <sub>
 
 ```diff
+• Upgrade the baileys dependency to version 0.4.8 in package.json to ensure compatibility and stability.
+• Refactor view-once message unwrapping logic in plugins/tools/viewonce.js for better maintainability.
+• Remove redundant view-once message handling utilities from lib/utils/connection.js to clean up the codebase.
+• Update the browser session configuration and add a default paircode in config.example.js.
 • Retain view-once media messages and their media keys in the in-memory store in lib/utils/connection.js.
 • Improve view-once message detection, unwrapping, and media key validation in plugins/tools/viewonce.js.
 • Add audio sticker protobuf patching and media helpers to plugins/main/channel.js.
