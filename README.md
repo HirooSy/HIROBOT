@@ -35,7 +35,7 @@
 <p align=center><b>Features:</b></p>
 
 - [x] Discord & Whatsapp Bot.
-- [x] AI Agent & Chatbot Using Gemini.
+- [x] AI Agent & Chatbot Using Gemini, Grok, Groq or a Custom Provider.
 - [x] Audio & Video Call.
 - [x] Multi Sessions.
 - [x] SQL Database.
@@ -52,8 +52,8 @@
 > ```mermaid
 > flowchart LR
 >     A@{ shape: odd, label: "User Command" } --> Error
->     Error process@==> C@{ shape: diamond, label: "Gemini Server
-> Gemma-4-31b-it"}
+>     Error process@==> C@{ shape: diamond, label: "Gemini: Gemma-4-31b-it
+> Others: Model List"}
 >     C --> D@{ shape: circle, label: "⏳" }
 >     D ==> E[✅ Write and save]
 >     D ==> F[❌ Stop autoheal]
@@ -69,62 +69,98 @@
     <tr>
       <th>Capability</th>
       <th>Gemini Guest (no API key)</th>
-      <th>API key (ai.provider.keys)</th>
+      <th>Gemini</th>
+      <th>Grok</th>
+      <th>Groq</th>
+      <th>Custom</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>Setup</td>
       <td>Nothing to set up, works out of the box</td>
-      <td>Set config.js > ai > provider: <code>service</code> (gemini, grok, groq or a custom chat completions link), <code>models</code> and <code>keys</code>. Gemini keys are free from Google AI Studio</td>
+      <td>Free key from Google AI Studio, put it in <code>ai.provider.keys</code></td>
+      <td><code>service: 'grok'</code> with an xAI API key</td>
+      <td><code>service: 'groq'</code> with a Groq API key</td>
+      <td>Chat completions link as <code>service</code>, plus <code>models</code> and <code>keys</code></td>
     </tr>
     <tr>
       <td>Model</td>
       <td>Fixed Gemini web model, model choice is ignored</td>
-      <td>Chosen with the command, e.g. <code>ai:flash</code> or <code>ai:pro</code>, with fallback to other models if one fails</td>
+      <td>Chosen with the command, e.g. <code>ai:flash</code> or <code>ai:pro</code>, with fallback to <code>ai.provider.models</code> if one fails</td>
+      <td>First model in <code>ai.provider.models</code> is the default, the others are fallback (<code>grok-4</code> if empty), command model choice is ignored</td>
+      <td>First model in <code>ai.provider.models</code> is the default, the others are fallback (<code>llama-3.3-70b-versatile</code> if empty), command model choice is ignored</td>
+      <td>First model in <code>ai.provider.models</code> is the default, the others are fallback, at least one model is required, command model choice is ignored</td>
     </tr>
     <tr>
       <td>Chat and tool calls</td>
       <td>Yes, but tool calls are written as text JSON, less reliable</td>
       <td>Yes, native function calling</td>
+      <td>Yes, native function calling</td>
+      <td>Yes, native function calling</td>
+      <td>Yes, native function calling if the model supports it</td>
     </tr>
     <tr>
       <td>Chat history</td>
       <td>Transcript capped at the last 12,000 characters</td>
+      <td>Last 50 user turns (<code>ai.limitHistory</code>)</td>
+      <td>Last 50 user turns (<code>ai.limitHistory</code>)</td>
+      <td>Last 50 user turns (<code>ai.limitHistory</code>)</td>
       <td>Last 50 user turns (<code>ai.limitHistory</code>)</td>
     </tr>
     <tr>
       <td>Image understanding</td>
       <td>Yes</td>
       <td>Yes</td>
+      <td>Yes, if the model supports images</td>
+      <td>Yes, if the model supports images</td>
+      <td>Yes, if the model supports images</td>
     </tr>
     <tr>
       <td>Video</td>
       <td>Converted to still frames plus audio track</td>
       <td>Sent as native video</td>
+      <td>Converted to still frames, audio track is not used</td>
+      <td>Converted to still frames, audio track is not used</td>
+      <td>Converted to still frames, audio track is not used</td>
     </tr>
     <tr>
       <td>Audio and voice notes</td>
       <td>Yes, but may fail</td>
       <td>Yes</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No</td>
     </tr>
     <tr>
       <td>Web search</td>
       <td>Answer only, no source links</td>
       <td>Google Search grounding with source links</td>
+      <td>Answered by the models in <code>ai.provider.models</code>, no Google Search and no source links</td>
+      <td>Answered by the models in <code>ai.provider.models</code>, no Google Search and no source links</td>
+      <td>Answered by the models in <code>ai.provider.models</code>, no Google Search and no source links</td>
     </tr>
     <tr>
       <td>Text-to-speech and voice note replies</td>
       <td>No</td>
-      <td>Yes with gemini, grok and groq (English only), not available with a custom provider</td>
+      <td>Yes</td>
+      <td>Yes</td>
+      <td>Yes, English only</td>
+      <td>No</td>
     </tr>
     <tr>
       <td>AutoHeal</td>
       <td>No</td>
       <td>Yes, uses gemma-4-31b-it</td>
+      <td>Yes, uses the models in <code>ai.provider.models</code></td>
+      <td>Yes, uses the models in <code>ai.provider.models</code></td>
+      <td>Yes, uses the models in <code>ai.provider.models</code></td>
     </tr>
     <tr>
       <td>Image generation and edit</td>
+      <td>Yes</td>
+      <td>Yes</td>
+      <td>Yes</td>
       <td>Yes</td>
       <td>Yes</td>
     </tr>
@@ -132,11 +168,17 @@
       <td>Rate limits</td>
       <td>Single web session, no key rotation or cooldown</td>
       <td>Key rotation with cooldown per model, falls back to guest mode on quota or overload</td>
+      <td>Key rotation with cooldown per model, falls back to guest mode on quota or overload</td>
+      <td>Key rotation with cooldown per model, falls back to guest mode on quota or overload</td>
+      <td>Key rotation with cooldown per model, falls back to guest mode on quota or overload</td>
     </tr>
     <tr>
       <td>Stability</td>
       <td>Uses unofficial Gemini web endpoints, may break when Google changes them</td>
       <td>Official Gemini API</td>
+      <td>Official xAI API</td>
+      <td>Official Groq API</td>
+      <td>Depends on your provider</td>
     </tr>
   </tbody>
 </table>

@@ -2,6 +2,9 @@
 <sub>
 
 ```diff
+• Update README documentation to include support for Grok, Groq, and custom AI providers.
+• Enable web search functionality for providers other than Gemini in the MCP module.
+• Refactor the auto-healing error handler to support configured AI models instead of relying on hardcoded Gemma models.
 • Refactor AI configuration in config.example.js to support multiple providers including Grok, Groq, and custom endpoints.
 • Update the AI module to manage dynamic provider services and improve error handling for different API types.
 • Modify the speech synthesis tool in media.js to support multiple AI providers instead of just Gemini.
