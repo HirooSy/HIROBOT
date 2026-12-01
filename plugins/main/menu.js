@@ -235,7 +235,7 @@ const defaultMenu = {
             }
           ]},
         ],
-        mentions: [m.sender, `${dev}@s.whatsapp.net`]
+        mentions: []
       }, allQuoted.contact)
 
       return 0
