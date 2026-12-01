@@ -2,6 +2,11 @@
 <sub>
 
 ```diff
+• Refactor AI configuration in config.example.js to support multiple providers including Grok, Groq, and custom endpoints.
+• Update the AI module to manage dynamic provider services and improve error handling for different API types.
+• Modify the speech synthesis tool in media.js to support multiple AI providers instead of just Gemini.
+• Update README documentation to reflect the new provider-based AI setup.
+• Upgrade baileys dependency to version 0.4.9.
 • Improve WhatsApp version resolution by checking multiple fetchers in connection utility.
 • Add fallback to DEFAULT_CONNECTION_CONFIG version in connection options to ensure robust socket initialization.
 • Update sub-bot initialization to use default version configuration when version resolution fails.
@@ -10,6 +15,11 @@ ________________________
 
 * Edit "lib/utils/botsManager.js"
 * Edit "lib/utils/connection.js"
+* Edit "README.md"
+* Edit "config.example.js"
+* Edit "lib/package/ai/mcp.js"
+* Edit "lib/package/ai/tools/media.js"
+* Edit "package.json"
 ```
 </sub>
 

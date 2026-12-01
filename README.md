@@ -69,14 +69,14 @@
     <tr>
       <th>Capability</th>
       <th>Gemini Guest (no API key)</th>
-      <th>Gemini API key (AI_KEYS)</th>
+      <th>API key (ai.provider.keys)</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>Setup</td>
       <td>Nothing to set up, works out of the box</td>
-      <td>Free key from Google AI Studio, put it in config.js > ai > keys</td>
+      <td>Set config.js > ai > provider: <code>service</code> (gemini, grok, groq or a custom chat completions link), <code>models</code> and <code>keys</code>. Gemini keys are free from Google AI Studio</td>
     </tr>
     <tr>
       <td>Model</td>
@@ -116,7 +116,7 @@
     <tr>
       <td>Text-to-speech and voice note replies</td>
       <td>No</td>
-      <td>Yes</td>
+      <td>Yes with gemini, grok and groq (English only), not available with a custom provider</td>
     </tr>
     <tr>
       <td>AutoHeal</td>

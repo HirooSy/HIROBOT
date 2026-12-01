@@ -67,7 +67,14 @@ export default {
     
     ai: {
         name: 'HIRO',
-        keys: [], // Gemini API Key (Free, Get from https://aistudio.google.com), example: ["key1", "key2", "key3"]
+        provider: {
+            // gemini, grok, groq, or a custom chat completions link, example: 'https://api.xxx.com/v1/chat/completions'
+            service: 'gemini',
+            // The first model is the default, the others are fallback
+            models: ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'],
+            // API Key of the service, example: ["key1", "key2", "key3"]. Leave empty to use Gemini Guest
+            keys: []
+        },
         personality: '',
         thinking: true,
         autoheal: false,
@@ -79,6 +86,8 @@ export default {
         limitHistory: 50,
         // default gemini voice: input number 0-100 ( <50 male, >50 — female)
         // voice prompt: input any text
+        // grok & groq voice: input number 0-100 ( <50 male, >50 — female) or a voice name (grok: ara, eve, leo, rex, sal | groq: autumn, diana, hannah, austin, daniel, troy)
+        // no voice on custom service
         voice: ''
     },
     sticker_wm: ['H I R O   B O T', ''],

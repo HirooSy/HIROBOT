@@ -20,7 +20,7 @@
         "./ffmpeg": "./lib/package/ffmpeg/index.js"
     },
     "dependencies": {
-        "baileys": "npm:@hiroosy/baileys-lite@^0.4.8"
+        "baileys": "npm:@hiroosy/baileys-lite@^0.4.9"
     },
     "allowScripts": {
         "@hiroosy/baileys-lite": true
