@@ -1,3 +1,18 @@
+<h3>01/December/2026</h3>
+<sub>
+
+```diff
+• Improve WhatsApp version resolution by checking multiple fetchers in connection utility.
+• Add fallback to DEFAULT_CONNECTION_CONFIG version in connection options to ensure robust socket initialization.
+• Update sub-bot initialization to use default version configuration when version resolution fails.
+
+________________________
+
+* Edit "lib/utils/botsManager.js"
+* Edit "lib/utils/connection.js"
+```
+</sub>
+
 <h3>30/November/2026</h3>
 <sub>
 
@@ -283,55 +298,5 @@ ________________________
 * Edit "plugins/sticker/sticker.js"
 * Edit "plugins/sticker/telegram.js"
 * Edit "plugins/sticker/wm.js"
-```
-</sub>
-
-<h3>19/November/2026</h3>
-<sub>
-
-```diff
-• Disable `autoDowngrade` in `VoipCall` constructor
-• Add worker communication for CLI questions in `start.js`
-• Refactor `question` promise in `connection.js` to support cross-process worker communication
-• Refactor `question` promise to include `getPairingPhone` with caching and timeout support
-• Switch to `rmWithRetry` for auth file cleanup
-• Refactor TV internet plugin and enhance ping command output
-• Update AI default personality to professional/formal tone, removing anime/silly style
-• Add Windows-specific support for TMP directory and process spawning in cloudflared
-• Sanitize outgoing chat content in AI adapter
-
-________________________
-
-- Delete "plugins/group/grouplist.js"
-* Edit "lib/config.js"
-* Edit "lib/main.js"
-* Edit "lib/package/ai/mcp.js"
-* Edit "lib/package/ai/prompt.txt"
-* Edit "lib/package/ai/tools/convert.js"
-* Edit "lib/package/ai/tools/files.js"
-* Edit "lib/package/ai/tools/media.js"
-* Edit "lib/package/ai/tools/system.js"
-* Edit "lib/package/canvas.js"
-* Edit "lib/package/voip/index.js"
-* Edit "lib/package/voip/media/WaVideoEngine.js"
-* Edit "lib/scrapers/src/pinterest.js"
-* Edit "lib/scrapers/src/x.js"
-* Edit "lib/start.js"
-* Edit "lib/utils/connection.js"
-* Edit "lib/utils/database.js"
-* Edit "lib/utils/helper.js"
-* Edit "lib/utils/plugins.js"
-* Edit "lib/utils/simple.js"
-* Edit "plugins/canvas/quotes.js"
-* Edit "plugins/dl/e621.js"
-* Edit "plugins/dl/fb.js"
-* Edit "plugins/dl/ig.js"
-* Edit "plugins/dl/pinterest.js"
-* Edit "plugins/dl/pornhub.js"
-* Edit "plugins/internet/tv.js"
-* Edit "plugins/main/ping.js"
-* Edit "plugins/owner/backup.js"
-* Edit "plugins/owner/files.js"
-* Edit "plugins/owner/grep.js"
 ```
 </sub>
