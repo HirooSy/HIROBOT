@@ -26,6 +26,7 @@ handler.help = ['linkgroup']
 handler.tags = ['group']
 handler.command = ['link', 'linkgroup', 'linkgrup', 'serverlink']
 handler.description = 'Get the invite link of this group or server'
-handler.platform = { whatsapp: true, discord: { permission: ['createInvite'] } }
+handler.permission = { createInvite: true }
+handler.platform = { whatsapp: true, discord: true }
 
 export default handler

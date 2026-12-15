@@ -67,7 +67,8 @@ handler.help = [
 
 handler.anyPrefix = true
 
-handler.platform = { whatsapp: { permission: ['admin'] }, discord: { permission: ['group', 'manageServer'] } }
+handler.permission = { admin: true, group: true, manageServer: true }
+handler.platform = { whatsapp: true, discord: true }
 
 export default handler
 

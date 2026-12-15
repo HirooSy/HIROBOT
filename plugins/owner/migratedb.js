@@ -172,6 +172,7 @@ handler.tags = ['owner']
 handler.help = ['migratedb <local-cloud/cloud-local>']
 handler.ai = { risk: 'low', description: 'migrate database contents between local sqlite and mongodb/mysq' }
 
-handler.platform = { whatsapp: { permission: ['rowner'] }, discord: false }
+handler.permission = { rowner: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler

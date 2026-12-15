@@ -30,6 +30,7 @@ handler.help = [
   { command: 'group', name: 'mode', description: 'open or close', type: 'string', required: true, choices: [{ name: 'open', value: 'open' }, { name: 'close', value: 'close' }] }
 ]
 
-handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: { permission: ['group', 'manageChannels'] } }
+handler.permission = { admin: true, botAdmin: true, group: true, manageChannels: true }
+handler.platform = { whatsapp: true, discord: true }
 
 export default handler

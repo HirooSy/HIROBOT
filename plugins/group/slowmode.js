@@ -26,7 +26,8 @@ handler.help = [
   { name: 'seconds', description: 'Seconds between messages (0 turns it off)', type: 'integer', min_value: 0, max_value: 21600 }
 ]
 
-handler.platform = { whatsapp: false, discord: { permission: args => (args.seconds === undefined || args.seconds === null ? ['group'] : ['group', 'manageChannels']) } }
+handler.permission = args => ({ group: true, manageChannels: args.seconds !== undefined && args.seconds !== null })
+handler.platform = { whatsapp: false, discord: true }
 
 export default handler
 

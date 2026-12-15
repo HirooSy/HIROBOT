@@ -64,7 +64,8 @@ handler.customPrefix = /^(<?< |[$] )/
 handler.command = /(?:)/i
 handler.ai = { risk: 'low', description: "run javascript code or shell command (owner only)" }
 
-handler.platform = { whatsapp: { permission: ['rowner'] }, discord: false }
+handler.permission = { rowner: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler
 

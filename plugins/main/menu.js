@@ -2,7 +2,7 @@ import { promises } from 'fs'
 import { join } from 'path'
 import os from 'os'
 import { plugins } from '../../lib/utils/plugins.js'
-import { detectTimezoneFromNumber } from '../../lib/package/ai/mcp.js'
+import { detectTimezoneFromNumber } from '../../lib/packages/ai/mcp.js'
 import { whatsappOwners, discordOwners } from '../../lib/utils/helper.js'
 
 let handler = async (m, { conn, usedPrefix: _p, args, isPrems, isOwner, command: cmd, usedPrefix, platform }) => {

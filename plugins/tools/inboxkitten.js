@@ -21,5 +21,5 @@ handler.help = ['inboxkitten <name>']
 handler.description = 'Read the inbox of an InboxKitten temp email'
 handler.tags = ['tools']
 handler.command = /^(inboxkitten)$/i
-handler.platform = { whatsapp: { permission: [] }, discord: { permission: [] } }
+handler.platform = { whatsapp: true, discord: true }
 export default handler

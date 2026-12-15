@@ -320,7 +320,7 @@ const handler = async (m, { conn, text, usedPrefix, command }) => {
 handler.help = ['settheme <color|photo|reset>'];
 handler.tags = ['group'];
 handler.command = ['settheme', 'theme'];
-handler.group = true
-handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: false };
+handler.permission = { admin: true, botAdmin: true, group: true };
+handler.platform = { whatsapp: true, discord: false };
 
 export default handler;

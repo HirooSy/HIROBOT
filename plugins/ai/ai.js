@@ -1,4 +1,4 @@
-import { adapterOf, platformOf } from '../../lib/package/ai/platform.js'
+import { adapterOf, platformOf } from '../../lib/packages/ai/platform.js'
 const {
     loadTools,
     runAgent,
@@ -14,7 +14,7 @@ const {
     getKeyStatus,
     MODELS,
     getContextInfo,
-} = (await import("../../lib/package/ai/mcp.js"))
+} = (await import("../../lib/packages/ai/mcp.js"))
 import crypto from 'crypto'
 
 const keyOk = () => getApiKeys().length > 0

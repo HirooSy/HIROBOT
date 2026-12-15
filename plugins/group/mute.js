@@ -171,6 +171,7 @@ handler.all = async function (m) {
     }
 }
 
-handler.platform = { whatsapp: { permission: ['admin'] }, discord: { permission: ['group', 'moderateMembers'] } }
+handler.permission = { admin: true, group: true, moderateMembers: true }
+handler.platform = { whatsapp: true, discord: true }
 
 export default handler

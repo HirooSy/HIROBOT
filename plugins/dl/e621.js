@@ -5,8 +5,8 @@ import * as path from 'path';
 import { tmpdir } from 'os';
 import { convertImage } from 'hiro/ffmpeg';
 import { img2pdf, ZipFile } from '../../lib/utils/converter.js';
-import { waToDiscord } from '../../lib/package/discord/text.js';
-import { flowToDiscord, renderGrid, ratingFooter } from '../../lib/package/discord/payload.js';
+import { waToDiscord } from '../../lib/packages/discord/text.js';
+import { flowToDiscord, renderGrid, ratingFooter } from '../../lib/packages/discord/payload.js';
 
 const e621 = global.scraper.e621;
 

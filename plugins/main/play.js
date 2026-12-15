@@ -5,10 +5,11 @@ import { Readable, Transform } from 'stream'
 import { pipeline } from 'stream/promises'
 import { spawnSync } from 'child_process'
 import chalk from '../../lib/utils/color.js'
-import { ButtonStyle, ComponentType } from '../../lib/package/discord/constants.js'
+import { ButtonStyle, ComponentType } from '../../lib/packages/discord/constants.js'
 
 const embedColor = 0x5865f2
 const maxQueue = 100
+const waVideoMaxQuality = 480
 const idleLeaveMs = 2 * 60 * 1000
 const aloneLeaveMs = 60 * 1000
 const controlsTtlMs = 6 * 60 * 60 * 1000
@@ -1133,7 +1134,8 @@ const toHandler = spec => Object.assign(async (m, extra) => spec.run(compat(m, e
   command: [spec.name, ...(spec.aliases || [])],
   description: spec.description,
   tags: [spec.category || 'Music'],
-  platform: { whatsapp: false, discord: spec.group ? { permission: ['group'] } : true },
+  permission: { group: !!spec.group },
+  platform: { whatsapp: false, discord: true },
   help: spec.help || [],
   hidden: !!spec.hidden,
   prefixOnly: !!spec.prefixOnly
@@ -1482,7 +1484,7 @@ async function startWaSession(m, { conn, usedPrefix }, track) {
 
 async function waFetchMedia(input, isVideo) {
   try {
-    return await global.scraper.youtube.ytdl(isVideo ? 'video' : 'audio', input)
+    return await global.scraper.youtube.ytdl(isVideo ? 'video' : 'audio', input, isVideo ? { maxQuality: waVideoMaxQuality } : undefined)
   } catch (err) {
     if (isVideo) throw err
     const fallback = await audioFallback(input).catch(() => null)
@@ -1594,9 +1596,27 @@ async function waAutoplayAppend(session) {
   }
 }
 
-async function waSearchInput(query, isVideo) {
-  if (isVideo) return (await global.scraper.youtube.search(query)).videos[0]?.url
+async function waSearchVideo(query) {
+  return (await global.scraper.youtube.search(query)).videos[0]?.url
+}
+
+async function waSearchSong(query) {
   return (await musicSearch(query))[0]?.url
+}
+
+async function waSearchInput(query, isVideo) {
+  const [primary, secondary] = isVideo ? [waSearchVideo, waSearchSong] : [waSearchSong, waSearchVideo]
+  let failure = null
+  for (const search of [primary, secondary]) {
+    try {
+      const found = await search(query)
+      if (found) return found
+    } catch (err) {
+      failure = failure || err
+    }
+  }
+  if (failure) throw failure
+  return undefined
 }
 
 async function waPlay(m, { conn, text, usedPrefix, command }) {

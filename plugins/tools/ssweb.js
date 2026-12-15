@@ -20,7 +20,7 @@ handler.help = [
 handler.tags = ['tools']
 handler.command = ['ssweb']
 handler.description = 'Take a screenshot of a website'
-handler.registered = true
+handler.permission = { registered: true }
 handler.platform = { whatsapp: true, discord: true }
 
 export default handler

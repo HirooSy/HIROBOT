@@ -1,4 +1,4 @@
-import { flowToDiscord, renderGrid } from '../../lib/package/discord/payload.js'
+import { flowToDiscord, renderGrid } from '../../lib/packages/discord/payload.js'
 import fs from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'

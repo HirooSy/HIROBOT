@@ -52,6 +52,7 @@ handler.help = ['infogrup']
 handler.tags = ['group']
 handler.command = ['serverinfo', 'groupinfo', 'grupinfo', 'infogroup', 'infogrup', 'infogc']
 handler.description = 'Show information about this group or server'
-handler.platform = { whatsapp: { permission: ['group'] }, discord: { permission: ['group'] } }
+handler.permission = { group: true }
+handler.platform = { whatsapp: true, discord: true }
 
 export default handler

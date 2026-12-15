@@ -1,4 +1,4 @@
-import { waToDiscord } from '../../lib/package/discord/text.js';
+import { waToDiscord } from '../../lib/packages/discord/text.js';
 import { img2pdf } from '../../lib/utils/converter.js';
 
 const sendOut = (conn, m, payload) => m.platform === 'discord'

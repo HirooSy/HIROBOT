@@ -1,6 +1,6 @@
 import * as fs from 'fs';
-import { waToDiscord } from '../../lib/package/discord/text.js';
-import { flowToDiscord } from '../../lib/package/discord/payload.js';
+import { waToDiscord } from '../../lib/packages/discord/text.js';
+import { flowToDiscord } from '../../lib/packages/discord/payload.js';
 import * as path from 'path';
 
 const sendOut = (conn, m, payload) => m.platform === 'discord'

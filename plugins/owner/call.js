@@ -320,6 +320,7 @@ handler.help = ['voipcall <number>', 'voipgroup <numbers>', 'voiproom', 'voiplin
 handler.tags = ['owner']
 handler.command = /^(voipcall|voipgroup|voiproom|voiplink|voipjoin|voipadd|voipring|voipadmit|voipdeny|voipapproval|voiphand|voipinfo|voipend|voipsilent|voipreact)$/i
 
-handler.platform = { whatsapp: { permission: ['owner'] }, discord: false }
+handler.permission = { owner: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler

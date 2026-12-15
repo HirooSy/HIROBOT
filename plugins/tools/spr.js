@@ -284,6 +284,7 @@ handler.description = 'Send a message that only the target can read'
 handler.tags = ['tools']
 handler.command = ['spr', 'spr2']
 handler.limit = true
-handler.platform = { whatsapp: { permission: ['owner'] }, discord: false }
+handler.permission = { owner: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler

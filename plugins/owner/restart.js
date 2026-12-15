@@ -27,6 +27,7 @@ handler.help = ['restart']
 handler.tags = ['owner']
 handler.command = ['restart']
 handler.description = 'Restart the bot'
-handler.platform = { whatsapp: { permission: ['rowner'] }, discord: { permission: ['rowner'] } }
+handler.permission = { rowner: true }
+handler.platform = { whatsapp: true, discord: true }
 
 export default handler

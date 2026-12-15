@@ -240,6 +240,7 @@ handler.tags = ['owner']
 handler.command = /^(gitpush|gitstats)$/i
 handler.ai = { risk: 'low', summarize: true, description: "Push project to github repository" }
 
-handler.platform = { whatsapp: { permission: ['rowner'] }, discord: false }
+handler.permission = { rowner: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler

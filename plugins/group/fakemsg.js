@@ -78,6 +78,7 @@ handler.help = ['fakemsg'];
 handler.tags = ['group'];
 handler.command = /^fakemsg$/i;
 
-handler.platform = { whatsapp: { permission: ['group'] }, discord: false }
+handler.permission = { group: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler;

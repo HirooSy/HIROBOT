@@ -103,6 +103,7 @@ handler.help = [
 handler.tags = ['owner']
 handler.command = /^((save|s)(m(edia)?|v?p(lugin)?|f(ile)?)|dfp?|getplugin|gp)$/i
 
-handler.platform = { whatsapp: { permission: ['rowner'] }, discord: false }
+handler.permission = { rowner: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler

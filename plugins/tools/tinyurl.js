@@ -10,5 +10,5 @@ handler.help = [{ name: 'url', type: 'string', required: true }];
 handler.description = 'Shorten a long URL';
 handler.tags = ['tools'];
 handler.command = ['shorturl', 'tinyurl'];
-handler.platform = { whatsapp: { permission: [] }, discord: { permission: [] } }
+handler.platform = { whatsapp: true, discord: true }
 export default handler;

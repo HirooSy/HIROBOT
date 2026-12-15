@@ -244,6 +244,7 @@ handler.description = {
 }
 handler.ai = { risk: 'low', summarize: true, description: "Enable/disable option" }
 
-handler.platform = { whatsapp: true, discord: { permission: ['manageServer'] } }
+handler.permission = { manageServer: true }
+handler.platform = { whatsapp: true, discord: true }
 
 export default handler

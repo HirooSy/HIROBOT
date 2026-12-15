@@ -349,9 +349,7 @@ handler.help = [
   { command: 'rolepanel', name: 'pairs', description: 'Emoji and role pairs, like 🎮 @Gamer, 🎵 @Music', type: 'string', required: true }
 ]
 
-handler.platform = {
-  whatsapp: false,
-  discord: { permission: (args, name) => (['roles', 'roleinfo'].includes(name) ? ['group'] : ['group', 'manageRoles']) }
-}
+handler.permission = (args, name) => ({ group: true, manageRoles: !['roles', 'roleinfo'].includes(name) })
+handler.platform = { whatsapp: false, discord: true }
 
 export default handler

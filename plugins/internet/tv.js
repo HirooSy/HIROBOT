@@ -10,7 +10,9 @@ const tv = {
   writerRetryLimit: 5,
   writerRetryDelayMs: 2000,
   pipeReleaseDelayMs: 1000,
-  relayBufferBytes: 4 * 1024 * 1024,
+  prebufferMs: 3000,
+  prebufferBytes: 2 * 1024 * 1024,
+  relayBufferBytes: 6 * 1024 * 1024,
   regionNames: new Intl.DisplayNames(['en'], { type: 'region' }),
   sessions: global.waTvSessions ||= new Map()
 }
@@ -139,16 +141,18 @@ async function voipOf(conn) {
 
 function openPipe() {
   return new Promise((resolve, reject) => {
-    const pipe = { server: null, socket: null, writer: null, source: '' }
+    const pipe = { server: null, socket: null, writer: null, source: '', held: [], heldBytes: 0, released: false, prebufferTimer: null }
     const server = net.createServer(socket => {
       if (pipe.socket) pipe.socket.destroy()
       pipe.socket = socket
       socket.setNoDelay(true)
       socket.on('data', () => {})
       socket.on('error', () => {})
+      socket.on('drain', () => flushHeld(pipe))
       socket.on('close', () => {
         if (pipe.socket === socket) pipe.socket = null
       })
+      flushHeld(pipe)
     })
     server.once('error', reject)
     server.listen(0, '127.0.0.1', () => {
@@ -174,6 +178,10 @@ function closePipe(pipe) {
   killWriter(pipe)
   if (pipe.socket) pipe.socket.destroy()
   pipe.socket = null
+  pipe.held = []
+  pipe.heldBytes = 0
+  clearTimeout(pipe.prebufferTimer)
+  pipe.prebufferTimer = null
   try {
     pipe.server?.close()
   } catch {}
@@ -188,10 +196,32 @@ function liveStartArgs(url) {
   return /\.m3u8/i.test(url) ? ['-live_start_index', '-1'] : []
 }
 
-function relayChunk(pipe, chunk) {
+function flushHeld(pipe) {
+  if (!pipe.released && pipe.heldBytes >= tv.prebufferBytes) pipe.released = true
   const socket = pipe.socket
-  if (!socket || socket.destroyed || socket.writableLength > tv.relayBufferBytes) return
-  socket.write(chunk)
+  const ready = pipe.released && Boolean(socket) && !socket.destroyed
+  while (ready && pipe.held.length > 0) {
+    const chunk = pipe.held.shift()
+    pipe.heldBytes -= chunk.length
+    if (!socket.write(chunk)) break
+  }
+  const proc = pipe.writer
+  if (!proc) return
+  if (pipe.heldBytes > tv.relayBufferBytes) proc.stdout.pause()
+  else if (pipe.heldBytes < tv.relayBufferBytes / 2) proc.stdout.resume()
+}
+
+function relayChunk(pipe, chunk) {
+  if (!pipe.prebufferTimer && !pipe.released) {
+    pipe.prebufferTimer = setTimeout(() => {
+      pipe.released = true
+      flushHeld(pipe)
+    }, tv.prebufferMs)
+    pipe.prebufferTimer.unref?.()
+  }
+  pipe.held.push(chunk)
+  pipe.heldBytes += chunk.length
+  flushHeld(pipe)
 }
 
 function spawnWriter(session, pipe, url) {
@@ -199,9 +229,12 @@ function spawnWriter(session, pipe, url) {
     '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
     '-user_agent', tv.userAgent,
     '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '5',
+    '-fflags', '+discardcorrupt',
+    '-probesize', '1000000', '-analyzeduration', '1500000',
     ...liveStartArgs(url),
     '-i', url,
-    '-an', '-sn', '-dn', '-c:v', 'copy',
+    '-map', '0:v:0', '-map', '0:a:0?', '-sn', '-dn', '-c', 'copy',
+    '-flush_packets', '1',
     '-f', 'mpegts', 'pipe:1'
   ], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
   pipe.writer = proc
@@ -219,12 +252,26 @@ function spawnWriter(session, pipe, url) {
       return
     }
     setTimeout(() => {
-      if (!session.closed && session.pipe === pipe && !pipe.writer) spawnWriter(session, pipe, url)
+      if (!session.closed && session.pipe === pipe && !pipe.writer) reloadStream(session).catch(() => {})
     }, tv.writerRetryDelayMs).unref?.()
   }
   proc.on('close', exited)
   proc.on('error', exited)
   return proc
+}
+
+async function reloadStream(session) {
+  const previous = session.pipe
+  const next = await openPipe()
+  if (session.closed || session.pipe !== previous) {
+    closePipe(next)
+    return
+  }
+  killWriter(previous)
+  if (previous) session.retired.push(previous)
+  session.pipe = next
+  spawnWriter(session, next, session.channel.url)
+  await switchVideo(session)
 }
 
 function startWriter(session) {
@@ -397,8 +444,7 @@ async function startTvSession(m, { conn }, channel) {
 
   try {
     session.pipe = await openPipe()
-    await coordinator.loadAudio(callId, channel.url)
-    await coordinator.loadVideo(callId, session.pipe.source)
+    await coordinator.loadVideo(callId, session.pipe.source, { embeddedAudio: true })
     session.loadedSource = session.pipe.source
     if (session.connected) startWriter(session)
   } catch (err) {
@@ -422,7 +468,7 @@ async function startTvSession(m, { conn }, channel) {
 async function switchVideo(session) {
   if (session.loadedSource !== session.pipe.source) {
     try {
-      await session.coordinator.swapVideoSource(session.callId, session.pipe.source)
+      await session.coordinator.swapVideoSource(session.callId, session.pipe.source, { embeddedAudio: true })
     } catch (err) {
       sendNote(session, `TV error: ${err?.message || err}`)
       return
@@ -438,12 +484,6 @@ async function tuneSession(session, channel) {
 
   const previous = session.pipe
   const next = await openPipe()
-  try {
-    await session.coordinator.loadAudio(session.callId, channel.url)
-  } catch (err) {
-    closePipe(next)
-    throw `Failed to switch the channel: ${err?.message || err}`
-  }
 
   killWriter(previous)
   if (previous) session.retired.push(previous)

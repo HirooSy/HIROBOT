@@ -25,7 +25,8 @@ handler.help = [
   { name: 'name', description: 'New nickname, leave empty to reset', type: 'string' }
 ]
 
-handler.platform = { whatsapp: false, discord: { permission: ['group', 'manageNicknames'] } }
+handler.permission = { group: true, manageNicknames: true }
+handler.platform = { whatsapp: false, discord: true }
 
 export default handler
 

@@ -63,6 +63,7 @@ handler.tags = ['group']
 handler.command = /^(add)$/i
 
 handler.fail = null
-handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: false }
+handler.permission = { admin: true, botAdmin: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler

@@ -122,6 +122,7 @@ handler.tags = ['owner']
 handler.help = ['backup']
 handler.ai = { risk: 'low', description: 'backup project' }
 
-handler.platform = { whatsapp: { permission: ['rowner', 'private'] }, discord: false }
+handler.permission = { rowner: true, private: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler

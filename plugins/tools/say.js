@@ -15,7 +15,8 @@ handler.help = [
   { name: 'text', description: 'Message to send', type: 'string', required: true }
 ]
 
-handler.platform = { whatsapp: false, discord: { permission: ['group', 'manageMessages'] } }
+handler.permission = { group: true, manageMessages: true }
+handler.platform = { whatsapp: false, discord: true }
 
 export default handler
 

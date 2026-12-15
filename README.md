@@ -940,7 +940,7 @@ call.on('reconnected', () => {})
          ---Project Structure---
 HIROBOT
 ├── 📁lib
-│   ├── 📁package
+│   ├── 📁packages
 │   │   ├── 📁ai
 │   │   ├── 📁chrome         # Playwright 
 │   │   ├── 📁discord

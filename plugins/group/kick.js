@@ -37,7 +37,8 @@ handler.help = [
   { name: 'reason', description: 'Reason for the kick', type: 'string' }
 ]
 
-handler.platform = { whatsapp: { permission: ['admin', 'botAdmin'] }, discord: { permission: ['group', 'kickMembers'] } }
+handler.permission = { admin: true, botAdmin: true, group: true, kickMembers: true }
+handler.platform = { whatsapp: true, discord: true }
 
 export default handler
 

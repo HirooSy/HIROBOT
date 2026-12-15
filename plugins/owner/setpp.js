@@ -40,7 +40,8 @@ handler.tags = ['owner']
 handler.command = /^setbotpp$/i;
 handler.ai = { risk: 'low', description: "change bot's profile picture" }
 
-handler.platform = { whatsapp: { permission: ['owner'] }, discord: false }
+handler.permission = { owner: true }
+handler.platform = { whatsapp: true, discord: false }
 
 export default handler;
 

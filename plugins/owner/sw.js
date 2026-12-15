@@ -183,7 +183,8 @@ handler.help = [
 ]
 handler.tags = ['owner']
 handler.command = /^(sw|upsw|swhd)$/i
-handler.platform = { whatsapp: { permission: ['owner'] }, discord: false }
+handler.permission = { owner: true }
+handler.platform = { whatsapp: true, discord: false }
 handler.ai = { risk: 'low', description: 'upload a photo or video to the WhatsApp status' }
 
 export default handler
