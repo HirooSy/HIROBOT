@@ -25,7 +25,7 @@ export default {
                 online: true,
                 loadhistory: true,
                 type: 'sql', // multi, sql, single
-                browser: ['13', 'Android', ''],
+                browser: ["Windows", "Firefox", "10.0.22631"],
                 paircode: 'HIROHIRO',
                 qr: false,
                 maxSubbots: 100

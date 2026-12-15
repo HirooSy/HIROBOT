@@ -8,7 +8,7 @@
   <a href="https://ko-fi.com/hiroosy"><img src="https://img.shields.io/badge/Sponsor-000000?style=for-the-badge&logo=githubsponsors"></a>
   <a href="https://github.com/HirooSy/HIROBOT/blob/main/CHANGELOG.md"><img src="https://img.shields.io/badge/Change_log-000000.svg?&style=for-the-badge&logo=lmstudio&logoColor=white"></a>
   <img src="https://img.shields.io/badge/Node_%3E%3D18-000000.svg?&style=for-the-badge&logo=node.js&labelColor=000000&logoColor=green">
-  <a href="https://www.npmjs.com/package/@hiroosy/baileys-lite"><img src="https://img.shields.io/npm/v/@hiroosy/baileys-lite?label=Baileys-lite&color=000000&style=for-the-badge&labelColor=000000&logoColor=CB3837"></a>
+  <a href="https://www.npmjs.com/package/@whiskeysockets/baileys"><img src="https://img.shields.io/npm/v/@whiskeysockets/baileys?label=@whiskeysockets%2Fbaileys&color=000000&style=for-the-badge&labelColor=000000&logoColor=CB3837"></a>
   <img src="https://img.shields.io/badge/Database-Sql-000000.svg?labelColor=000000&style=for-the-badge&logoColor=white">
   
   <sub>
