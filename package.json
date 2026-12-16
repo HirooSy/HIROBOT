@@ -20,9 +20,7 @@
         "./ffmpeg": "./lib/packages/ffmpeg/index.js"
     },
     "dependencies": {
-        "baileys": "npm:@whiskeysockets/baileys@^7.2.2",
-        "baileys-voip": "^0.1.2",
-        "node-datachannel": "^0.33.7"
+        "baileys": "npm:@hiroosy/baileys-lite@^0.5.2"
     },
     "allowScripts": {
         "protobufjs": true,

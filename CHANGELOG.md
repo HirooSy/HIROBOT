@@ -1,3 +1,21 @@
+<h3>16/December/2026</h3>
+<sub>
+
+```diff
+• Increased audio stream buffer sizes and added rebuffering state in WaAudioEngine to prevent playback underruns.
+• Updated MLowCodec default encoder complexity to 9 and signal type to auto for improved VoIP audio quality.
+• Extended relay retry schedule and unified DTLS channel error handling in WaManualRelay to trigger relay loss recovery on open connections.
+• Replaced @whiskeysockets/baileys, baileys-voip, and node-datachannel dependencies with @hiroosy/baileys-lite in package.json.
+
+________________________
+
+* Edit "lib/packages/voip/media/WaAudioEngine.js"
+* Edit "lib/packages/voip/media/mlow-codec.js"
+* Edit "lib/packages/voip/relay/WaManualRelay.js"
+* Edit "package.json"
+```
+</sub>
+
 <h3>01/December/2026</h3>
 <sub>
 
@@ -252,64 +270,5 @@ ________________________
 + Add "lib/package/ffmpeg/lib/probe.js"
 + Add "lib/package/ffmpeg/lib/tags.js"
 + Add "lib/package/ffmpeg/lib/util.js"
-```
-</sub>
-
-<h3>24/November/2026</h3>
-<sub>
-
-```diff
-• Migrate configuration system from `.env` and `lib/config.js` to a unified `config.jsonc` file with `config.example.jsonc` template
-• Refactor configuration parsing and startup logic in `start.js` and `helper.js`
-• Update AI prompt rules, MCP tool adapters, web server, and bot utilities to read settings from `global.config`
-• Refactor file reload watcher, cluster workers, and handler utilities
-• Add audio sticker support with Opus audio encoding, proto extensions, and `sendAudioSticker` helper in `simple.js`
-• Update sticker plugins (`sticker.js`, `wm.js`) to support attached/quoted audio or audio URL for audio stickers
-• Add `readviewonce` (`rvo`) tool plugin to retrieve and re-send viewOnce media messages with placeholder resend fallback
-• Update `baileys` dependency version to `^0.4.3` in `package.json`
-
-________________________
-
-+ Add "config.example.jsonc"
-+ Add "config.jsonc"
-+ Add "plugins/tools/viewonce.js"
-- Delete ".env.example"
-- Delete "lib/config.js"
-* Edit "README.md"
-* Edit "lib/main.js"
-* Edit "lib/package/ai/chatlog.js"
-* Edit "lib/package/ai/mcp.js"
-* Edit "lib/package/ai/prompt.txt"
-* Edit "lib/package/ai/tools/files.js"
-* Edit "lib/package/ai/tools/memory.js"
-* Edit "lib/package/ai/tools/messaging.js"
-* Edit "lib/package/ai/tools/system.js"
-* Edit "lib/package/website/server.js"
-* Edit "lib/scrapers/src/brat.js"
-* Edit "lib/scrapers/src/discordstalk.js"
-* Edit "lib/start.js"
-* Edit "lib/utils/botsManager.js"
-* Edit "lib/utils/connection.js"
-* Edit "lib/utils/database.js"
-* Edit "lib/utils/handler.js"
-* Edit "lib/utils/helper.js"
-* Edit "lib/utils/plugins.js"
-* Edit "lib/utils/reload.js"
-* Edit "lib/utils/simple.js"
-* Edit "package.json"
-* Edit "plugins/ai/ai.js"
-* Edit "plugins/group/add.js"
-* Edit "plugins/main/invite.js"
-* Edit "plugins/main/menu.js"
-* Edit "plugins/main/owner.js"
-* Edit "plugins/main/profile.js"
-* Edit "plugins/owner/github.js"
-* Edit "plugins/owner/migratedb.js"
-* Edit "plugins/owner/restart.js"
-* Edit "plugins/owner/sw.js"
-* Edit "plugins/sticker/setwm.js"
-* Edit "plugins/sticker/sticker.js"
-* Edit "plugins/sticker/telegram.js"
-* Edit "plugins/sticker/wm.js"
 ```
 </sub>
