@@ -2,6 +2,9 @@
 <sub>
 
 ```diff
+• Add sendPoll utility function to lib/utils/simple.js to simplify creating interactive polls with image support and quiz modes.
+• Refactor waControlsText in plugins/main/play.js to provide cleaner music player status information.
+• Implement helper functions waAuthorName and waSourceOf in plugins/main/play.js to enhance music metadata extraction and formatting.
 • Increased audio stream buffer sizes and added rebuffering state in WaAudioEngine to prevent playback underruns.
 • Updated MLowCodec default encoder complexity to 9 and signal type to auto for improved VoIP audio quality.
 • Extended relay retry schedule and unified DTLS channel error handling in WaManualRelay to trigger relay loss recovery on open connections.
@@ -13,6 +16,8 @@ ________________________
 * Edit "lib/packages/voip/media/mlow-codec.js"
 * Edit "lib/packages/voip/relay/WaManualRelay.js"
 * Edit "package.json"
+* Edit "lib/utils/simple.js"
+* Edit "plugins/main/play.js"
 ```
 </sub>
 

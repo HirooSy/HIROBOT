@@ -4,6 +4,8 @@ import os from 'os'
 import { Readable, Transform } from 'stream'
 import { pipeline } from 'stream/promises'
 import { spawnSync } from 'child_process'
+import { createHash } from 'crypto'
+import { decryptPollVote, jidNormalizedUser } from 'baileys'
 import chalk from '../../lib/utils/color.js'
 import { ButtonStyle, ComponentType } from '../../lib/packages/discord/constants.js'
 
@@ -1219,54 +1221,153 @@ function waFindSession(m, id) {
   return own.find(session => waIsRequester(session, waIdentitiesOf(m))) || own[0] || null
 }
 
+function waAuthorName(value) {
+  const name = String(value || '').replace(/\s*-\s*Topic$/i, '').trim()
+  return /^unknown$/i.test(name) ? '' : name
+}
+
+function waSourceOf(track) {
+  const url = String(track?.url || '')
+  if (/soundcloud\.com/i.test(url)) return 'SoundCloud'
+  if (/spotify\.com/i.test(url)) return 'Spotify'
+  if (/youtu\.?be/i.test(url)) return 'Youtube music'
+  if (track?.direct || /^https?:\/\//i.test(url)) return 'Direct link'
+  return 'Youtube music'
+}
+
 function waControlsText(session) {
-  const current = Math.max(session.index, 0)
-  const track = session.tracks[current]
-  const details = []
-  if (track?.duration) details.push(`Duration ${track.duration}`)
-  if (track?.autoplay) details.push('Autoplay')
-  details.push(`Track ${session.index >= session.firstIndex ? session.index - session.firstIndex + 1 : 0}/${session.tracks.length - session.firstIndex}`)
-  details.push(`Loop ${session.loop ? 'on' : 'off'}`)
-  return [
-    track ? `🎶 *${track.title}*` : '🎶 *Preparing...*',
-    details.join(' • '),
-    `Status: ${waStatusText(session)}`,
-    session.link ? `Call link: ${session.link.replace(/^https?:\/\//i, '')}` : null
-  ].filter(Boolean).join('\n')
+  const started = session.everJoined
+  const track = session.index >= session.firstIndex ? session.tracks[session.index] || null : null
+  const lines = []
+  if (started && track) {
+    const artist = waAuthorName(track.author)
+    const title = String(track.title || 'Unknown')
+    lines.push(artist ? `\`${artist}\` — ${title}` : title)
+    lines.push('────────────────────')
+  }
+  lines.push(`- *Status :* ${waStatusText(session)}`)
+  if (started) {
+    if (track) lines.push(`- *Track :* ${session.index - session.firstIndex + 1}/${session.tracks.length - session.firstIndex}`)
+    lines.push(`- *Loop :* ${session.loop ? 'ON' : 'OFF'}`)
+    if (track) lines.push(`- *Source :* ${waSourceOf(track)}`)
+  }
+  if (session.link) lines.push(`- *Call link :* ${session.link.replace(/^https?:\/\//i, '')}`)
+  return lines.join('\n')
 }
 
 
 
-function waControlRows(session) {
-  const prefix = session.prefix || ''
-  const suffix = ` ${session.id}`
-  return [
-    { title: `${prevLabel} Previous`, description: 'Play the previous song', id: `${prefix}prev${suffix}` },
-    { title: 'Pause / Resume', description: 'Pause or resume the music', id: `${prefix}pause${suffix}` },
-    { title: `${nextLabel} Next`, description: 'Skip to the next song', id: `${prefix}next${suffix}` },
-    { title: `${loopLabel} Loop`, description: 'Turn loop on or off', id: `${prefix}loop${suffix}` },
-    { title: 'Stop', description: 'Stop the music and leave the call', id: `${prefix}stop${suffix}` }
-  ]
+const waControlChoices = [
+  { label: `${prevLabel} Previous`, action: 'prev' },
+  { label: 'Pause / Resume', action: 'pause' },
+  { label: `${nextLabel} Next`, action: 'next' },
+  { label: `${loopLabel} Loop`, action: 'loop' },
+  { label: 'Stop', action: 'stop' }
+]
+const waControlCooldownMs = 3000
+const waControlPollOwners = new Map()
+
+async function waSendControlPoll(session, chat) {
+  const target = chat || session.chat
+  const sent = await session.conn.sendPoll(target, 'Music controls', waControlChoices.map(choice => choice.label), undefined, { selectableCount: 1 })
+  if (sent?.key?.id) {
+    waControlPollOwners.set(sent.key.id, { session, chat: target, id: sent.key.id, secret: sent.message?.messageContextInfo?.messageSecret })
+    session.controlPolls ||= []
+    session.controlPolls.push({ id: sent.key.id, key: sent.key, chat: target })
+  }
+  return sent
 }
 
-function sendWaControls(session, chat, onlyShowTo) {
-  return session.conn.sendButton(chat, {
-    text: 'Select an action to control the music.',
-    nativeFlow: [{ text: 'Music controls', sections: [{ title: 'Controls', rows: waControlRows(session) }] }]
-  }, undefined, onlyShowTo ? { onlyShowTo: [onlyShowTo] } : undefined)
+async function waRetireControlPolls(session) {
+  const polls = session.controlPolls || []
+  session.controlPolls = []
+  for (const poll of polls) {
+    waControlPollOwners.delete(poll.id)
+    await session.conn.sendMessage(poll.chat, { delete: poll.key }).catch(() => {})
+  }
 }
 
-async function waSendJoinerControls(session, participant) {
-  const direct = participant.pn ? (String(participant.pn).includes('@') ? String(participant.pn) : `${participant.pn}@s.whatsapp.net`) : null
-  if (session.isGroup) {
-    for (const jid of [direct, participant.jid].filter(Boolean)) {
+async function waEnsureControlPolls(session) {
+  session.controlTargets ||= new Set([session.chat])
+  if (session.phase === 'closed') return
+  const active = new Set((session.controlPolls || []).map(poll => poll.chat))
+  for (const chat of session.controlTargets) {
+    if (!active.has(chat)) await waSendControlPoll(session, chat).catch(() => {})
+  }
+}
+
+function waToBytes(value) {
+  if (!value) return Buffer.alloc(0)
+  if (value.type === 'Buffer' && Array.isArray(value.data)) return Buffer.from(value.data)
+  return Buffer.from(value)
+}
+
+function waControlVoteHashes(conn, owner, m, update) {
+  const secret = waToBytes(owner.secret || conn.loadMessage?.(owner.chat, owner.id)?.message?.messageContextInfo?.messageSecret)
+  if (secret.length !== 32 || !update?.vote) return null
+  const creators = [conn.user?.id, conn.user?.lid].filter(Boolean).map(jid => jidNormalizedUser(jid))
+  const voters = [m.key?.participant, m.key?.participantAlt, m.key?.remoteJid, m.key?.remoteJidAlt, m.sender]
+    .filter(jid => typeof jid === 'string' && jid.includes('@'))
+    .map(jid => jidNormalizedUser(jid))
+  for (const pollCreatorJid of creators) {
+    for (const voterJid of voters) {
       try {
-        await sendWaControls(session, session.chat, jid)
-        return
-      } catch {}
+        const vote = decryptPollVote(update.vote, { pollCreatorJid, pollMsgId: owner.id, pollEncKey: secret, voterJid })
+        return (vote.selectedOptions || []).map(option => Buffer.from(option).toString('hex'))
+      } catch {
+      }
     }
   }
-  if (direct) await sendWaControls(session, direct).catch(() => {})
+  return null
+}
+
+function waVoterAllowed(session, m) {
+  const ids = [m.sender, m.key?.participant, m.key?.participantAlt, m.key?.remoteJid, m.key?.remoteJidAlt, m.key?.senderPn, m.key?.participantPn, m.key?.senderLid]
+    .filter(jid => typeof jid === 'string' && jid.includes('@'))
+    .map(waNumber)
+  if (waIsRequester(session, ids)) return !session.requesterLeft
+  return session.kind === 'link' && waParticipantsOf(session).some(participant => ids.includes(waNumber(participant.pn)) || ids.includes(waNumber(participant.jid)))
+}
+
+async function waControlVoteAll(m) {
+  const update = m.message?.pollUpdateMessage || m.message?.ephemeralMessage?.message?.pollUpdateMessage
+  const pollId = update?.pollCreationMessageKey?.id
+  const owner = pollId ? waControlPollOwners.get(pollId) : null
+  if (!owner || owner.session.phase === 'closed') return
+  const session = owner.session
+  const voteId = m.key?.id
+  session.handledVotes ||= new Set()
+  if (!voteId || session.handledVotes.has(voteId)) return
+  session.handledVotes.add(voteId)
+  const conn = this ?? session.conn
+  const hashes = waControlVoteHashes(conn, owner, m, update)
+  const stored = (conn.loadMessage?.(m.chat, pollId)?.pollUpdates || []).find(item => item.pollUpdateMessageKey?.id === voteId)
+  if (hashes === null && !stored) return
+  const current = hashes
+    ? waControlChoices.find(item => hashes.includes(createHash('sha256').update(item.label).digest('hex')))?.label || null
+    : stored?.selectedOptions?.[0] || null
+  if (!current) return
+  const picked = waControlChoices.find(item => item.label === current)
+  if (!picked) return
+  if (!waVoterAllowed(session, m)) return
+  if (Date.now() - (session.lastControlAt || 0) < waControlCooldownMs) return
+  session.lastControlAt = Date.now()
+  const run = { prev: waPrevious, next: waNext, pause: waPause, loop: waLoop, stop: waStop }[picked.action]
+  try {
+    await run(session)
+  } catch (err) {
+    await session.conn.sendMessage(session.chat, { text: String(err?.message || err) }).catch(() => {})
+  }
+}
+
+
+async function waSendJoinerControls(session, participant) {
+  if (session.isGroup) return
+  const direct = participant.pn ? (String(participant.pn).includes('@') ? String(participant.pn) : `${participant.pn}@s.whatsapp.net`) : null
+  if (!direct) return
+  session.controlTargets ||= new Set([session.chat])
+  session.controlTargets.add(direct)
+  await waSendControlPoll(session, direct).catch(() => {})
 }
 
 
@@ -1334,7 +1435,7 @@ function refreshWaStatus(session) {
   session.editChain = session.editChain.then(() => editWaStatus(session)).catch(() => {})
   if (session.phase === 'playing' && session.statusKey && !session.controlsSent) {
     session.controlsSent = true
-    session.editChain = session.editChain.then(() => sendWithin(sendWaControls(session, session.chat, session.isGroup ? session.requester : undefined), statusSendTimeoutMs)).catch(() => { session.controlsSent = false })
+    session.editChain = session.editChain.then(() => sendWithin(waEnsureControlPolls(session), statusSendTimeoutMs)).catch(() => { session.controlsSent = false })
   }
 }
 
@@ -1353,6 +1454,7 @@ function finishWaSession(session, reason) {
   clearIdle(session)
   clearTimeout(session.emptyTimer)
   clearTimeout(session.joinTimer)
+  void waRetireControlPolls(session)
   session.phase = 'closed'
   session.endReason = session.endReason || reason || 'ended'
   for (const track of session.tracks) removeFile(track.file)
@@ -1502,6 +1604,7 @@ async function waFileTrack(input, isVideo) {
     duration: data.duration || '',
     file,
     url: input,
+    author: waAuthorName(data.channel),
     autoplay: false,
     media: isVideo ? { video: file, autoAdvance: true } : file
   }
@@ -1518,6 +1621,7 @@ async function waStreamTrack(input, { autoplay = false } = {}) {
     duration: '',
     file: null,
     url: input,
+    author: waAuthorName(videoMeta.get(youtubeId.exec(input)?.[1] || '')?.author),
     autoplay,
     media: { audio: info.url }
   }
@@ -1712,7 +1816,8 @@ const playHandler = Object.assign(async (m, extra) => {
   tags: ['Music', 'downloader'],
   help: discordPlay.help,
   ai: { risk: 'low', description: 'play music or video from youtube' },
-  platform: { whatsapp: true, discord: true }
+  platform: { whatsapp: true, discord: true },
+  all: waControlVoteAll
 })
 
 export default [
