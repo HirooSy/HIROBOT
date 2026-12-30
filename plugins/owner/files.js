@@ -8,7 +8,7 @@ const _fs = fs.promises
 const exec = promisify(_exec).bind(cp)
 
 const pluginNames = () =>
-  Object.keys(plugins).map(v => v.replace(/^plugins\//, '').replace(/\.js$/, ''))
+  [...new Set(Object.keys(plugins).map(v => v.replace(/#\d+$/, '').replace(/^plugins\//, '').replace(/\.js$/, '')))]
 
 const listPluginsGrouped = () => {
   let grouped = {}

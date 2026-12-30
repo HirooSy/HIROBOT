@@ -2,6 +2,9 @@
 <sub>
 
 ```diff
+• Removed YouTube transcript scraping and formatting utilities from lib/scrapers/src/youtube.js.
+• Deleted the plugins/internet/yttranscribe.js plugin as the YouTube transcription feature was removed.
+• Updated pluginNames in plugins/owner/files.js to strip numeric suffixes and deduplicate plugin names.
 • Added isGeminiInlineMime filter to prevent invalid media types from being passed to the Gemini agent.
 • Removed redundant ensureGitRepo call from the Git push flow.
 • Simplified AI coding guideline rule 1.8 to reduce prompt noise.
@@ -24,9 +27,10 @@ ________________________
 * Edit "package.json"
 * Edit "plugins/dl/yt.js"
 * Edit "plugins/owner/restart.js"
-+ Add "plugins/internet/yttranscribe.js"
+- Delete "plugins/internet/yttranscribe.js"
 * Edit "lib/packages/ai/prompt.txt"
 * Edit "lib/packages/ai/tools/plugin.js"
+* Edit "plugins/owner/files.js"
 ```
 </sub>
 
