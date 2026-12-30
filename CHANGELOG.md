@@ -2,6 +2,10 @@
 <sub>
 
 ```diff
+• Added isGeminiInlineMime filter to prevent invalid media types from being passed to the Gemini agent.
+• Removed redundant ensureGitRepo call from the Git push flow.
+• Simplified AI coding guideline rule 1.8 to reduce prompt noise.
+• Updated the internal plugin guide with more accurate instructions for creating and organizing plugins.
 • Switched the baileys dependency in package.json to @whiskeysockets/baileys@^7.3.1.
 • Updated lib/main.js, lib/utils/connection.js, and plugins/owner/restart.js to reconnect WhatsApp in-process instead of exiting on watchdog or restart triggers.
 • Replaced the YouTube downloader in lib/scrapers/src/youtube.js with youtubeultra.com, localized plugins/dl/yt.js, and added plugins/internet/yttranscribe.js.
@@ -21,6 +25,8 @@ ________________________
 * Edit "plugins/dl/yt.js"
 * Edit "plugins/owner/restart.js"
 + Add "plugins/internet/yttranscribe.js"
+* Edit "lib/packages/ai/prompt.txt"
+* Edit "lib/packages/ai/tools/plugin.js"
 ```
 </sub>
 
