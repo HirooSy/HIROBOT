@@ -20,7 +20,8 @@ let handler = async (m, { conn, platform }) => {
         await conn.sendMessage(m.chat, { text: "Restarting...", edit: key })
         } else { await m.reply('✦ Restarting...') }
 
-    process.send('reset')
+    if (typeof global.restartWhatsApp === 'function') global.restartWhatsApp('restart command')
+    else process.send('reset')
 }
 
 handler.help = ['restart']

@@ -1,3 +1,29 @@
+<h3>30/December/2026</h3>
+<sub>
+
+```diff
+• Switched the baileys dependency in package.json to @whiskeysockets/baileys@^7.3.1.
+• Updated lib/main.js, lib/utils/connection.js, and plugins/owner/restart.js to reconnect WhatsApp in-process instead of exiting on watchdog or restart triggers.
+• Replaced the YouTube downloader in lib/scrapers/src/youtube.js with youtubeultra.com, localized plugins/dl/yt.js, and added plugins/internet/yttranscribe.js.
+• Restricted global.dfail replies in lib/utils/handler.js to the sender and forwarded onlyShowTo options for polls in lib/utils/simple.js.
+• Ensured git initialization before status checks in lib/packages/ai/mcp.js and set the working directory to the project root in lib/start.js.
+
+________________________
+
+* Edit "lib/main.js"
+* Edit "lib/packages/ai/mcp.js"
+* Edit "lib/scrapers/src/youtube.js"
+* Edit "lib/start.js"
+* Edit "lib/utils/connection.js"
+* Edit "lib/utils/handler.js"
+* Edit "lib/utils/simple.js"
+* Edit "package.json"
+* Edit "plugins/dl/yt.js"
+* Edit "plugins/owner/restart.js"
++ Add "plugins/internet/yttranscribe.js"
+```
+</sub>
+
 <h3>16/December/2026</h3>
 <sub>
 
@@ -203,77 +229,5 @@ ________________________
 + Add "lib/package/ffmpeg/lib/image/png.js"
 + Add "lib/package/ffmpeg/lib/net.js"
 * Edit "package.json"
-```
-</sub>
-
-<h3>25/November/2026</h3>
-<sub>
-
-```diff
-• Migrated the configuration system from .jsonc to .js files to improve project settings flexibility.
-• Added a custom native FFmpeg implementation to reduce external binary dependencies for media processing.
-• Integrated the new native FFmpeg library into AI audio conversion tools and the VoIP media engine to enhance processing efficiency.
-• Updated documentation and system references to align with the new configuration and media handling architecture.
-
-________________________
-
-* Edit "README.md"
-- Delete "config.example.jsonc"
-* Edit "lib/main.js"
-* Edit "lib/package/ai/mcp.js"
-* Edit "lib/package/ai/tools/convert.js"
-* Edit "lib/package/ai/tools/files.js"
-* Edit "lib/package/voip/media/WaAudioEngine.js"
-* Edit "lib/package/voip/media/WaVideoEngine.js"
-* Edit "lib/start.js"
-* Edit "lib/utils/botsManager.js"
-* Edit "lib/utils/connection.js"
-* Edit "lib/utils/helper.js"
-* Edit "lib/utils/reload.js"
-* Edit "lib/utils/simple.js"
-* Edit "package.json"
-* Edit "plugins/owner/github.js"
-* Edit "plugins/owner/migratedb.js"
-+ Add "config.example.js"
-+ Add "config.js"
-+ Add "lib/package/ffmpeg/LICENSE"
-+ Add "lib/package/ffmpeg/bin/ffnode.js"
-+ Add "lib/package/ffmpeg/bridge.js"
-+ Add "lib/package/ffmpeg/index.d.ts"
-+ Add "lib/package/ffmpeg/index.js"
-+ Add "lib/package/ffmpeg/lib/bits.js"
-+ Add "lib/package/ffmpeg/lib/cli.js"
-+ Add "lib/package/ffmpeg/lib/codec/flac.js"
-+ Add "lib/package/ffmpeg/lib/codec/index.js"
-+ Add "lib/package/ffmpeg/lib/codec/libopus.js"
-+ Add "lib/package/ffmpeg/lib/codec/mp3.js"
-+ Add "lib/package/ffmpeg/lib/codec/mpa.js"
-+ Add "lib/package/ffmpeg/lib/codec/mpa_tables.js"
-+ Add "lib/package/ffmpeg/lib/codec/opus.js"
-+ Add "lib/package/ffmpeg/lib/codec/pcm.js"
-+ Add "lib/package/ffmpeg/lib/crc.js"
-+ Add "lib/package/ffmpeg/lib/debug.js"
-+ Add "lib/package/ffmpeg/lib/demux/adts.js"
-+ Add "lib/package/ffmpeg/lib/demux/flac.js"
-+ Add "lib/package/ffmpeg/lib/demux/index.js"
-+ Add "lib/package/ffmpeg/lib/demux/mp3.js"
-+ Add "lib/package/ffmpeg/lib/demux/mp4.js"
-+ Add "lib/package/ffmpeg/lib/demux/ogg.js"
-+ Add "lib/package/ffmpeg/lib/demux/wav.js"
-+ Add "lib/package/ffmpeg/lib/errors.js"
-+ Add "lib/package/ffmpeg/lib/filter/gain.js"
-+ Add "lib/package/ffmpeg/lib/filter/mix.js"
-+ Add "lib/package/ffmpeg/lib/filter/resample.js"
-+ Add "lib/package/ffmpeg/lib/io.js"
-+ Add "lib/package/ffmpeg/lib/mux/adts.js"
-+ Add "lib/package/ffmpeg/lib/mux/flac.js"
-+ Add "lib/package/ffmpeg/lib/mux/mp3.js"
-+ Add "lib/package/ffmpeg/lib/mux/mp4.js"
-+ Add "lib/package/ffmpeg/lib/mux/ogg.js"
-+ Add "lib/package/ffmpeg/lib/mux/wav.js"
-+ Add "lib/package/ffmpeg/lib/pipeline.js"
-+ Add "lib/package/ffmpeg/lib/probe.js"
-+ Add "lib/package/ffmpeg/lib/tags.js"
-+ Add "lib/package/ffmpeg/lib/util.js"
 ```
 </sub>
