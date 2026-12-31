@@ -17,7 +17,7 @@
 **[AI Agent](#-about-ai-agent)** ·
 **[Website](#-website-configuration)** ·
 **[Message Types](#-message-types)** ·
-**[Install & Run](#-install)** 
+**[Install & Run](#-install-config--run)** 
 
   </sub>
   
@@ -29,7 +29,7 @@
 > <sub>Please read the [<code>LICENSE</code>](https://github.com/HirooSy/HIROBOT/blob/main/LICENSE) before using this project! You're free to recode it, but do not sell or claim this project as your own. <b>Do not change the License.</b> if you modify it, <b>please credit me in your License.</b></sub><br>
 
 ## ✦ Overview
-`HIROBOT` is a multi platform whatsapp & discord bot. AI-Powered, lightweight and High-performance, using [Baileys-lite](https://github.com/hiroosy/baileys-lite), without third-party API and NodeJS v18+. 
+`HIROBOT` is a multi platform whatsapp & discord bot. AI-Powered, lightweight and High-performance, using [Baileys](https://github.com/whiskeysockets/baileys), without third-party API and NodeJS v18+. 
 <br><br>Web-based that allows multiple users to create, link, and manage multi-device Whatsapp bots, connect over 100 bots at the same time without consuming RAM.
 
 <p align=center><b>Features:</b></p>
@@ -492,7 +492,14 @@ export default [
   <sub>
     
 ```javascript
+/** @Options ( works for all message )
+hide from everyone, show to jids (spr include) — { onlyShowTo: [ "1305xxx@s.whatsapp.net" ] }
+hide from jids, show to everyone (spr exclude) — { dontShowTo: [ "1305xxx@s.whatsapp.net" ] }
+**/
+
 conn.reply(m.chat, 'Hello world!', m)
+
+/***************************************/
 
 /** @Media
 URL — 'https://example.com/audio.mp3'
@@ -503,6 +510,8 @@ send as document — { document:true }
 send as voicenote — { ptt: true }
 **/
 conn.sendFile(m.chat, media, "file.png", "hello world!", m, { options })
+
+/******************************/
 
 conn.sendContact(m.chat, [
   ['6281234567890', 'HirooSy'],
@@ -522,6 +531,27 @@ conn.sendLocation(m.chat, 'https://example.com/thumb.jpg','Title','Address',m)
 ```
 
 </sub></details>
+
+<details> <summary>📊 Poll</summary>
+  <sub>
+    
+```javascript
+
+conn.sendPoll(m.chat, 'Choose your language:', [ "Indonesia", "English", "Español" ], m)
+
+// With image
+conn.sendPoll(m.chat, 'Choose color:', [ ["Red", "https://example.com/red.img"], ["Blue", "https://example.com/blue.png"], m)
+
+/** @Options
+{ quiz: true, correctAnswer: 0 } — only for newsletter jid, correctAnswer is the index of the quiz answer
+{ selectableCount: 2 } — 1 for single select
+{ hideVoter: true } — hide voter names
+{ addOptions: true } — allow everyone to add their own options
+{ endTime: boolean } — end of poll
+**/
+```
+  </sub>
+</details>
 
 <details> <summary>🧾 Product</summary>
   <sub>
@@ -930,7 +960,7 @@ call.on('reconnected', () => {})
 ```
 </sub></details>
   
-## ✦ Install
+## ✦ Install, Config & Run
 
 <table align=center height=100>
   <td>
@@ -996,19 +1026,12 @@ HIROBOT
   </tbody>
 </table>
 
----
-
-<details>
-   <summary align=center><code>How To Config & Run</code></summary>
-
-1. Copy "config.example.js" to "config.js"
-2. Fill in the values, for example (see config.example.js for every key).
-
 <sub align=left>
 
 ```bash
 $ git clone https://github.com/HirooSy/HIROBOT.git
 $ cd HIROBOT
+$ nano config.example.js
 $ npm i
 $ node .
 
@@ -1019,7 +1042,7 @@ $ node lib/start.js --pair <yourNumber>
 
 <div align=center>
 
-  <a href="#"><img height="25" align=right src="https://img.shields.io/badge/Size-35_MB-black?style=for-the-badge"/> </a>
+  <a href="#"><img height="25" align=right src="https://img.shields.io/badge/Size-75_MB-black?style=for-the-badge"/> </a>
   
 <a href="https://wispbyte.com"><img height="25" align=left src="https://img.shields.io/badge/Wispbyte-black?style=for-the-badge&logo=4chan&logoColor=blue"/></a><a href="https://vercel.com"><img height="25" align=left src="https://img.shields.io/badge/Vercel-black?style=for-the-badge&logo=vercel&logoColor=white"/></a>
 
