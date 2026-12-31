@@ -486,6 +486,8 @@ export default [
   </tbody>
 </table>
 
+---
+
 ## ✦ Message Types
 
 <details> <summary>📖 Basic</summary>
@@ -960,6 +962,8 @@ call.on('reconnected', () => {})
 ```
 </sub></details>
   
+---
+
 ## ✦ Install, Config & Run
 
 <table align=center height=100>
