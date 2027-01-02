@@ -1,4 +1,4 @@
-import { canvas } from 'hiro/canvas'
+import { canvas } from 'canvas'
 
 const W = 1999
 const H = 1158

@@ -4,7 +4,7 @@ import fs from 'fs'
 
 async function getVoip(conn) {
     if (!conn.voipInstance) {
-        const { default: Voip } = await import('hiro/voip')
+        const { default: Voip } = await import('voip')
         conn.voipInstance ||= new Voip(conn, { voipLogLevel: 'warn' })
     }
     return conn.voipInstance

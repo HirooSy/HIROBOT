@@ -1,4 +1,4 @@
-import axios from 'hiro/axios';
+import axios from 'axios';
 import { format } from 'util';
 import { siteKey, isOwnSiteHost } from '../../lib/utils/helper.js';
 

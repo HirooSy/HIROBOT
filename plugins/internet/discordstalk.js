@@ -1,4 +1,4 @@
-import { canvas } from 'hiro/canvas';
+import { canvas } from 'canvas';
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function listOf(items) {

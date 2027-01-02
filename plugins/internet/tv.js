@@ -133,7 +133,7 @@ async function sendChannelSelect(m, { conn, usedPrefix }, entries, version, head
 
 async function voipOf(conn) {
   if (!conn.voipInstance) {
-    const { default: Voip } = await import('hiro/voip')
+    const { default: Voip } = await import('voip')
     conn.voipInstance ||= new Voip(conn, { voipLogLevel: 'warn' })
   }
   return conn.voipInstance

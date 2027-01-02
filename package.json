@@ -11,16 +11,14 @@
     "engines": {
         "node": ">=18"
     },
-    "exports": {
-        "./voip": "./lib/packages/voip/index.js",
-        "./canvas": "./lib/packages/canvas.js",
-        "./axios": "./lib/packages/axios.js",
-        "./cheerio": "./lib/packages/cheerio.js",
-        "./chrome": "./lib/packages/chrome/index.js",
-        "./ffmpeg": "./lib/packages/ffmpeg/index.js"
-    },
     "dependencies": {
-        "baileys": "^7.4.0"
+        "axios": "file:./lib/packages/axios",
+        "baileys": "^7.4.0",
+        "canvas": "file:./lib/packages/canvas",
+        "cheerio": "file:./lib/packages/cheerio",
+        "chrome": "file:./lib/packages/chrome",
+        "ffmpeg": "file:./lib/packages/ffmpeg",
+        "voip": "file:./lib/packages/voip"
     },
     "allowScripts": {
         "protobufjs": true,

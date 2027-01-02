@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
-import { canvas } from 'hiro/canvas';
+import { canvas } from 'canvas';
 import {
 	proto as WAProto,
 	downloadContentFromMessage,

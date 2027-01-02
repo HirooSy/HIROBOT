@@ -884,9 +884,9 @@ conn.sendStickerPack(m.chat, {
   <sub>
 
 ```javascript
-// calls use the `Voip` from `hiro/voip` or `baileys/voip`. Create one per connection and reuse it, the bot keeps it on `conn.voipInstance`.
+// calls use the `Voip` from `voip` or `baileys/voip`. Create one per connection and reuse it, the bot keeps it on `conn.voipInstance`.
 
-import Voip from 'hiro/voip'
+import Voip from 'voip'
 
 const voip = conn.voipInstance ||= new Voip(conn, { voipLogLevel: 'warn' })
 

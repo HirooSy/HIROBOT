@@ -1,5 +1,5 @@
 const { webp2png } = global.scraper.ezgif
-import { jimp } from 'hiro/canvas'
+import { jimp } from 'canvas'
 import { S_WHATSAPP_NET, downloadMediaMessage, areJidsSameUser } from 'baileys'
 import Connection from '../../lib/utils/connection.js'
 

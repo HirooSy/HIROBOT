@@ -1,6 +1,6 @@
-import { jimp } from 'hiro/canvas';
-import axios from 'hiro/axios';
-import { probe, runFfmpegArgs } from 'hiro/ffmpeg';
+import { jimp } from 'canvas';
+import axios from 'axios';
+import { probe, runFfmpegArgs } from 'ffmpeg';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';

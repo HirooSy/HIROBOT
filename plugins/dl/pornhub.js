@@ -3,7 +3,7 @@ import * as path from 'path'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { tmpdir } from 'os'
-import { runFfmpegArgs } from 'hiro/ffmpeg'
+import { runFfmpegArgs } from 'ffmpeg'
 
 const execFileAsync = promisify(execFile)
 const ffmpegPath = process.platform === 'win32' ? 'ffmpeg' : '/usr/bin/ffmpeg'

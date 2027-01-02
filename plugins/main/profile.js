@@ -1,6 +1,6 @@
 import { getDevice } from 'baileys';
-import axios from 'hiro/axios';
-import { canvas } from 'hiro/canvas';
+import axios from 'axios';
+import { canvas } from 'canvas';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

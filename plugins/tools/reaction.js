@@ -1,4 +1,4 @@
-import axios from 'hiro/axios'
+import axios from 'axios'
 
 const BASE_URL = "https://reaction-whatsapp.edgeone.dev"
 const API_KEY = "A87NVHMT"

@@ -3,7 +3,7 @@ import { promisify } from 'util';
 import * as fs from 'fs';
 import * as path from 'path';
 import { tmpdir } from 'os';
-import { convertImage } from 'hiro/ffmpeg';
+import { convertImage } from 'ffmpeg';
 import { img2pdf, ZipFile } from '../../lib/utils/converter.js';
 import { waToDiscord } from '../../lib/packages/discord/text.js';
 import { flowToDiscord, renderGrid, ratingFooter } from '../../lib/packages/discord/payload.js';

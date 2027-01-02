@@ -1150,7 +1150,7 @@ const waSessions = (global.waMusicSessions ||= new Map())
 
 async function waVoip(conn) {
   if (!conn.voipInstance) {
-    const { default: Voip } = await import('hiro/voip')
+    const { default: Voip } = await import('voip')
     conn.voipInstance ||= new Voip(conn, { voipLogLevel: 'silent' })
   }
   return conn.voipInstance
