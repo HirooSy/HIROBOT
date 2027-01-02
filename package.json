@@ -21,7 +21,6 @@
         "voip": "file:./lib/packages/voip"
     },
     "allowScripts": {
-        "protobufjs": true,
-        "@whiskeysockets/baileys": true
+        "protobufjs": true
     }
 }
