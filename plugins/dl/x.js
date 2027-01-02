@@ -1,153 +1,168 @@
-const { twitter, gifToMp4, fixVideoMetadata, isLink } = global.scraper.x;
 import * as fs from 'fs';
+const { twitter, gifToMp4, fixVideoMetadata, isLink } = global.scraper.x;
 
 const sendOut = (conn, m, payload) => m.platform === 'discord'
     ? conn.discord(m.chat, payload)
     : conn.sendMessage(m.chat, payload, { quoted: m });
 
-let handler = async (m, { conn, text, usedPrefix, command, platform }) => {
+if (!global.xDownloadState) global.xDownloadState = {};
 
-    if (!text) return await m.reply(`Inout Twitter/X URL!\nExample: ${usedPrefix + command} https://x.com/username/status/123456789`);
+const STATE_TTL = 5 * 60 * 1000;
+
+function setState(sender, data) {
+    global.xDownloadState[sender] = { ...data, timestamp: Date.now() };
+}
+
+function getState(sender) {
+    const s = global.xDownloadState[sender];
+    if (!s) return null;
+    if (Date.now() - s.timestamp > STATE_TTL) {
+        delete global.xDownloadState[sender];
+        return null;
+    }
+    return s;
+}
+
+function clearState(sender) {
+    delete global.xDownloadState[sender];
+}
+
+function labelOf(item) {
+    if (item.kind === 'photo') return 'Photo';
+    if (item.kind === 'gif') return 'GIF';
+    if (item.kind === 'audio') return 'Audio';
+    return item.quality && item.quality !== 'Unknown' ? `Video ${item.quality}` : 'Video';
+}
+
+function iconOf(item) {
+    if (item.kind === 'photo') return '▢';
+    if (item.kind === 'audio') return '♪';
+    return '▶︎';
+}
+
+function buildMenu(items) {
+    return [
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `*Select the item you want to download:*`,
+        ...items.map(item => `${item.index}. ${labelOf(item)} (${iconOf(item)})`),
+        `${items.length + 1}. Download All`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `> *Option valid for 5 minutes*, type the number directly or reply to this message`
+    ].join('\n');
+}
+
+async function sendItem(conn, m, item, caption) {
+    if (item.kind === 'photo') {
+        return sendOut(conn, m, { image: { url: item.url }, caption });
+    }
+    if (item.kind === 'audio') {
+        return sendOut(conn, m, { audio: { url: item.url }, mimetype: 'audio/mpeg' });
+    }
+    const isGif = item.kind === 'gif';
+    const tmpPath = isGif ? await gifToMp4(item.url) : await fixVideoMetadata(item.url);
+    try {
+        await sendOut(conn, m, { video: fs.readFileSync(tmpPath), ...(isGif ? { gifPlayback: true } : {}), caption });
+    } finally {
+        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    }
+}
+
+async function sendItems(conn, m, items, caption) {
+    let failed = 0;
+    for (const item of items) {
+        try {
+            await sendItem(conn, m, item, caption);
+        } catch {
+            failed += 1;
+        }
+    }
+    return failed;
+}
+
+async function sendDiscordAll(conn, m, items, caption) {
+    let failed = 0;
+    const photos = items.filter(item => item.kind === 'photo');
+    const rest = items.filter(item => item.kind !== 'photo');
+    if (photos.length) {
+        try {
+            await conn.discord(m.chat, { image: photos.map(item => item.url), caption });
+        } catch {
+            failed += photos.length;
+        }
+    }
+    return failed + await sendItems(conn, m, rest, caption);
+}
+
+async function deliver(conn, m, items, caption) {
+    const failed = m.platform === 'discord'
+        ? await sendDiscordAll(conn, m, items, caption)
+        : await sendItems(conn, m, items, caption);
+    if (failed) await m.reply(`${failed} of ${items.length} item(s) failed to download.`);
+    return failed < items.length;
+}
+
+let handler = async (m, { conn, text, usedPrefix, command, platform }) => {
+    if (!text) return await m.reply(`Input Twitter/X URL!\nExample: ${usedPrefix + command} https://x.com/username/status/123456789`);
 
     const txt = isLink(text);
     if (!txt) return await m.reply('Invalid URL!');
 
-    const input = txt[0];
-    conn.twitter = conn.twitter || {};
+    await m.react('⬇️');
 
     try {
-        const twitterData = await twitter(input);
-        let videoUrls = twitterData.videoUrls || [];
+        const data = await twitter(txt[0]);
+        const caption = data.description || '';
+        const items = (data.media || []).map((item, i) => ({ ...item, index: i + 1 }));
 
-        if (twitterData.type === 'gif') {
-            videoUrls.unshift({ type: 'GIF', quality: 'GIF format', link: [twitterData.gif] });
-            if (twitterData.image) videoUrls.push({ type: 'JPG', quality: 'Image', link: [twitterData.image] });
-        }
+        if (!items.length) return await m.reply('Content not found.');
 
-        if (videoUrls.length === 0)
-            return await m.reply(`Content not found.`);
-
-        const mp4Entries = videoUrls.filter(v => v.type === 'MP4');
-        const jpgEntries = videoUrls.filter(v => v.type === 'JPG');
-        const isCarousel = jpgEntries.some(v => Array.isArray(v.link) && v.link.length > 1);
-
-        if (isCarousel) {
-            for (const item of videoUrls) {
-                for (const i of item.link) {
-                    if (item.type === 'MP3') {
-                        await sendOut(conn, m, { audio: { url: i }, mimetype: 'audio/mpeg' });
-                    } else if (item.type === 'JPG') {
-                        await sendOut(conn, m, { image: { url: i }, caption: `${twitterData.description}` });
-                    } else {
-                        await sendOut(conn, m, { video: { url: i }, caption: `${twitterData.description}` });
-                    }
-                }
-            }
+        if (items.length === 1) {
+            await sendItem(conn, m, items[0], caption);
+            await m.react('✅');
             return;
-        }
-
-        if (mp4Entries.length >= 1 && twitterData.type !== 'gif') {
-            const best = mp4Entries[0];
-            for (const i of best.link) {
-                const tmpPath = await fixVideoMetadata(i);
-                try {
-                    await sendOut(conn, m, { video: fs.readFileSync(tmpPath), caption: `${twitterData.description}` });
-                } finally {
-                    if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
-                }
-            }
-            return;
-        }
-
-        if (twitterData.type === 'gif') {
-            const gifEntry = videoUrls.find(v => v.type === 'GIF');
-            if (gifEntry) {
-                for (const i of gifEntry.link) {
-                    const tmpPath = await gifToMp4(i);
-                    try {
-                        await sendOut(conn, m, { video: fs.readFileSync(tmpPath), gifPlayback: true, caption: `${twitterData.description}` });
-                    } finally {
-                        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
-                    }
-                }
-                return;
-            }
         }
 
         if (platform === 'discord') {
-            const pick = videoUrls[0];
-            const kind = pick.type === 'MP3' ? 'audio' : pick.type === 'JPG' ? 'image' : 'video';
-            await conn.discord(m.chat, { [kind]: { url: pick.link[0] }, text: `${twitterData.description}` });
+            if (await deliver(conn, m, items, caption)) await m.react('✅');
             return;
         }
 
-        const menu = videoUrls.map((item, i) => `*_${i + 1}. ${item.type} - ${item.quality}_*`).join('\n');
-        await m.reply(`Choose content by typing its number:\n${menu}`);
-
-        conn.twitter[m.sender] = {
-            url: input,
-            caption: twitterData.description,
-            allLinks: videoUrls.map(v => v.link),
-            allTypes: videoUrls.map(v => v.type),
-            isGif: twitterData.type === 'gif',
-            timeout: setTimeout(() => delete conn.twitter[m.sender], 160000)
-        };
-    } catch (e) {
-        console.error(e);
-        await m.reply(`Error: ${e.message}`);
-        m.error = e
+        await conn.reply(m.chat, buildMenu(items), m);
+        setState(m.sender, { items, caption });
+    } catch (err) {
+        await m.reply(`Error: ${err.message}`);
     }
 };
 
 handler.before = async (m, { conn }) => {
-    conn.twitter = conn.twitter || {};
-    if (!(m.sender in conn.twitter)) return;
+    const text = (m.text || '').trim();
+    if (!/^\d+$/.test(text)) return;
 
-    const { caption, allLinks, allTypes, timeout, isGif } = conn.twitter[m.sender];
-    const input = m.text.match(/\d+/g);
-    if (!input) return;
+    const state = getState(m.sender);
+    if (!state) return;
+
+    const choice = parseInt(text, 10);
+    const maxChoice = state.items.length + 1;
+
+    if (choice < 1 || choice > maxChoice) {
+        await m.reply(`> *Invalid choice*, enter number 1—${maxChoice}.`);
+        return true;
+    }
+
+    clearState(m.sender);
 
     try {
-        const index = parseInt(input[0]) - 1;
-        if (index < 0 || index >= allLinks.length)
-            return await m.reply(`Please select valid number!`);
-
-        const downloadLinks  = allLinks[index];
-        const isSelectedGif  = index === 0 && isGif;
-
-        for (const i of downloadLinks) {
-            if (isSelectedGif) {
-                const tmpPath = await gifToMp4(i);
-                try {
-                    await sendOut(conn, m, { video: fs.readFileSync(tmpPath), gifPlayback: true, caption: `` });
-                } finally {
-                    if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
-                }
-            } else {
-                const byType = { MP3: 'mp3', JPG: 'jpg', MP4: 'mp4' }[allTypes?.[index]];
-                const ext = byType || (i.includes('.mp3') ? 'mp3' : (i.includes('.jpg') || i.includes('.jpeg')) ? 'jpg' : 'mp4');
-                if (ext === 'mp3') {
-                    await sendOut(conn, m, { audio: { url: i }, mimetype: 'audio/mpeg', caption: `` });
-                } else if (ext === 'jpg') {
-                    await sendOut(conn, m, { image: { url: i }, caption: `` });
-                } else {
-                    const tmpPath = await fixVideoMetadata(i);
-                    try {
-                        await sendOut(conn, m, { video: fs.readFileSync(tmpPath), caption: `` });
-                    } finally {
-                        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
-                    }
-                }
-            }
+        if (choice === maxChoice) {
+            if (await deliver(conn, m, state.items, state.caption)) await m.react('✅');
+        } else {
+            await sendItem(conn, m, state.items[choice - 1], state.caption);
+            await m.react('✅');
         }
-    } catch (e) {
-        console.error(e);
-        await m.reply(`Error: ${e.message}`);
-        m.error = e
-    } finally {
-        clearTimeout(timeout);
-        delete conn.twitter[m.sender];
+    } catch (err) {
+        await m.reply(`Error: ${err.message}`);
     }
+
+    return true;
 };
 
 handler.help = [

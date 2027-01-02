@@ -2,6 +2,9 @@
 <sub>
 
 ```diff
+• Add a structured media field to the X scraper to standardize video, photo, and audio output.
+• Implement a state management system in the X downloader plugin to track user selection context.
+• Create an interactive download menu in the X plugin, allowing users to choose specific media items to download.
 • Refactor Instagram scraper to improve reliability and remove unnecessary external dependencies.
 • Simplify the Instagram downloader plugin by removing redundant FFMPEG video-audio merging.
 • Update the MCP Instagram resolver to integrate with the new scraper interface.
@@ -14,6 +17,8 @@ ________________________
 * Edit "lib/packages/discord/voice.js"
 * Edit "lib/scrapers/src/ig.js"
 * Edit "plugins/dl/ig.js"
+* Edit "lib/scrapers/src/x.js"
+* Edit "plugins/dl/x.js"
 ```
 </sub>
 
