@@ -1,15 +1,8 @@
-import { execFile } from 'child_process';
-import { promisify } from 'util';
-import fs from 'fs';
-import path from 'path';
-const { instagram } = global.scraper.ig
+const { scrape } = global.scraper.ig
 
 const sendOut = (conn, m, payload) => m.platform === 'discord'
     ? conn.discord(m.chat, payload)
     : conn.sendMessage(m.chat, payload, { quoted: m });
-
-const execFileAsync = promisify(execFile);
-const FFMPEG_PATH = process.platform === 'win32' ? 'ffmpeg' : '/usr/bin/ffmpeg';
 
 if (!global.igDownloadState) global.igDownloadState = {};
 
@@ -40,43 +33,10 @@ function isIgUrl(text) {
     } catch { return false; }
 }
 
-function tmpFile(ext) {
-    const dir = path.join(process.cwd(), 'data', 'tmp');
-    fs.mkdirSync(dir, { recursive: true });
-    return path.join(dir, `ig_${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`);
-}
-
-function cleanFiles(...files) {
-    for (const f of files) {
-        try { if (f && fs.existsSync(f)) fs.unlinkSync(f); } catch {}
-    }
-}
-
-async function mergeVideoAudio(videoUrl, audioUrl, output) {
-    await execFileAsync(FFMPEG_PATH, [
-        '-y',
-        '-i', videoUrl,
-        '-i', audioUrl,
-        '-c:v', 'copy',
-        '-c:a', 'aac',
-        '-shortest',
-        output
-    ]);
-    return output;
-}
-
-async function sendSingleVideo(conn, m, videoUrl, audios) {
-    if (audios.length > 0) {
-        const tmpOut = tmpFile('mp4');
-        try {
-            await mergeVideoAudio(videoUrl, audios[0].url, tmpOut);
-            await sendOut(conn, m, { video: { url: tmpOut }, mimetype: 'video/mp4' });
-        } finally {
-            cleanFiles(tmpOut);
-        }
-    } else {
-        await sendOut(conn, m, { video: { url: videoUrl }, mimetype: 'video/mp4' });
-    }
+function sendMedia(conn, m, item) {
+    return item.type === 'video'
+        ? sendOut(conn, m, { video: { url: item.url }, mimetype: 'video/mp4' })
+        : sendOut(conn, m, { image: { url: item.url } });
 }
 
 function buildCarouselMenu(items) {
@@ -84,9 +44,9 @@ function buildCarouselMenu(items) {
     const choice_text = [
         `━━━━━━━━━━━━━━━━━━━━`,
         `*Select the item you want to download:*`,
-        ...items.map((item, i) => {
+        ...items.map((item) => {
             const icon = item.type === 'video' ? '▶︎' : '▢';
-            return `${i + 1}. Slide ${item.index} (${icon})`;
+            return `${item.index}. Slide ${item.index} (${icon})`;
         }),
         `${total + 1}. Download All`,
         `━━━━━━━━━━━━━━━━━━━━`,
@@ -96,83 +56,40 @@ function buildCarouselMenu(items) {
 }
 
 async function processSelection(conn, m, state, choice) {
-    const { type, result } = state;
+    const { items } = state;
+    const maxChoice = items.length + 1;
 
-    if (type === 'carousel') {
-        const { items } = result.media;
-        const maxChoice = items.length + 1;
+    if (choice < 1 || choice > maxChoice) {
+        await m.reply(`> *Invalid choice*, enter number 1—${maxChoice}.`);
+        return false;
+    }
 
-        if (choice < 1 || choice > maxChoice) {
-            await m.reply(`> *Invalid choice*, enter number 1—${maxChoice}.`);
-            return false;
-        }
-
+    try {
         if (choice === maxChoice) {
             let sentAny = false;
-            try {
-                for (const item of items) {
-                    if (item.type === 'video') {
-                        const v0 = item.videos?.[0];
-                        if (!v0?.url) continue;
-                        await sendOut(conn, m, { video: { url: v0.url }, mimetype: 'video/mp4' });
-                        sentAny = true;
-                    } else {
-                        const imageUrl = item.images?.[0]?.url;
-                        if (!imageUrl) continue;
-                        await sendOut(conn, m, { image: { url: imageUrl } });
-                        sentAny = true;
-                    }
-                }
-
-                if (!sentAny) {
-                    await m.reply('No valid items found.');
-                    return false;
-                }
-
-                await m.react('✅');
-                return true;
-            } catch (err) {
-                console.error('[IG Album Error]', err);
-                await m.reply(`Failed: ${err.message}`);
-                return false;
+            for (const item of items) {
+                if (!item.url) continue;
+                await sendMedia(conn, m, item);
+                sentAny = true;
             }
-        }
-
-        const item = items[choice - 1];
-        if (item.type === 'video') {
-            const v0 = item.videos?.[0];
-            if (!v0?.url) {
-                await m.reply('Video URL not found.');
-                return false;
-            }
-            try {
-                await sendOut(conn, m, { video: { url: v0.url }, mimetype: 'video/mp4' });
-                await m.react('✅');
-                return true;
-            } catch (err) {
-                console.error('[IG Video Error]', err);
-                await m.reply(`Failed: ${err.message}`);
+            if (!sentAny) {
+                await m.reply('No valid items found.');
                 return false;
             }
         } else {
-            const imageUrl = item.images?.[0]?.url;
-            if (!imageUrl) {
-                await m.reply('Image URL not found.');
+            const item = items[choice - 1];
+            if (!item?.url) {
+                await m.reply('Media URL not found.');
                 return false;
             }
-            try {
-                await sendOut(conn, m, { image: { url: imageUrl } });
-                await m.react('✅');
-                return true;
-            } catch (err) {
-                console.error('[IG Image Error]', err);
-                await m.reply(`Failed: ${err.message}`);
-                return false;
-            }
+            await sendMedia(conn, m, item);
         }
+        await m.react('✅');
+        return true;
+    } catch (err) {
+        await m.reply(`Failed: ${err.message}`);
+        return false;
     }
-
-    return false;
 }
 
 let handler = async (m, { conn, args, usedPrefix: prefix, command, platform }) => {
@@ -187,61 +104,39 @@ let handler = async (m, { conn, args, usedPrefix: prefix, command, platform }) =
     await m.react('⬇️');
 
     try {
-        const igResult = await instagram(url);
+        const data = await scrape(url);
+        const media = data.media || [];
 
-        if (!igResult.status) {
-            await m.reply(`Failed: ${igResult.error}`);
+        if (!media.length) {
+            await m.reply('No media found.');
             return;
         }
 
-        const { metadata, media } = igResult.result;
-
-        if (metadata.type === 'single_image') {
-            const best = media.images?.[0];
-            if (!best?.url) {
-                await m.reply('No image found.');
+        if (data.type !== 'carousel') {
+            const [item] = media;
+            if (!item.url) {
+                await m.reply('No media found.');
                 return;
             }
-            await sendOut(conn, m, { image: { url: best.url } });
+            await sendMedia(conn, m, item);
             await m.react('✅');
             return;
         }
 
-        if (metadata.type === 'video' || metadata.type === 'reels') {
-            const best = media.videos?.[0];
-            if (!best?.url) {
-                await m.reply('No video found.');
-                return;
-            }
-            await sendSingleVideo(conn, m, best.url, media.audios || []);
+        if (platform === 'discord') {
+            const images = media.filter(item => item.type !== 'video' && item.url).map(item => item.url);
+            const videos = media.filter(item => item.type === 'video' && item.url).map(item => item.url);
+            if (images.length) await conn.discord(m.chat, { image: images });
+            for (const video of videos) await conn.discord(m.chat, { video: { url: video } });
             await m.react('✅');
             return;
         }
 
-        if (metadata.type === 'carousel') {
-            const items = media.items;
-            if (!items || items.length === 0) {
-                await m.reply('No items in carousel.');
-                return;
-            }
-            if (platform === 'discord') {
-                const images = items.filter(item => item.type !== 'video').map(item => item.images?.[0]?.url).filter(Boolean);
-                const videos = items.filter(item => item.type === 'video').map(item => item.videos?.[0]?.url).filter(Boolean);
-                if (images.length) await conn.discord(m.chat, { image: images });
-                for (const video of videos) await conn.discord(m.chat, { video: { url: video } });
-                await m.react('✅');
-                return;
-            }
-            const menu = buildCarouselMenu(items);
-            await conn.reply(m.chat, menu.choice_text, m);
-            setState(m.sender, { type: 'carousel', result: igResult.result });
-            return;
-        }
-
-        await m.reply('Content type not supported.');
-
+        const items = media.map((item, i) => ({ index: i + 1, type: item.type, url: item.url }));
+        const menu = buildCarouselMenu(items);
+        await conn.reply(m.chat, menu.choice_text, m);
+        setState(m.sender, { items });
     } catch (err) {
-        console.error('[IG Handler Error]', err);
         await m.reply(`Error: ${err.message}`);
     }
 };
@@ -259,7 +154,6 @@ handler.before = async (m, { conn }) => {
         const success = await processSelection(conn, m, state, choice);
         if (success) clearState(m.sender);
     } catch (err) {
-        console.error('[IG Before Error]', err);
         await m.reply(`Error: ${err.message}`);
         clearState(m.sender);
     }

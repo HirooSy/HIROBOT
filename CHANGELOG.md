@@ -1,3 +1,22 @@
+<h3>02/January/2027</h3>
+<sub>
+
+```diff
+• Refactor Instagram scraper to improve reliability and remove unnecessary external dependencies.
+• Simplify the Instagram downloader plugin by removing redundant FFMPEG video-audio merging.
+• Update the MCP Instagram resolver to integrate with the new scraper interface.
+• Clean up Discord opus configuration and optimize voice player input handling.
+
+________________________
+
+* Edit "lib/packages/ai/mcp.js"
+* Edit "lib/packages/discord/opus.js"
+* Edit "lib/packages/discord/voice.js"
+* Edit "lib/scrapers/src/ig.js"
+* Edit "plugins/dl/ig.js"
+```
+</sub>
+
 <h3>30/December/2026</h3>
 <sub>
 
@@ -195,49 +214,5 @@ ________________________
 * Edit "package.json"
 * Edit "plugins/main/ping.js"
 * Edit "plugins/dl/pinterest.js"
-```
-</sub>
-
-<h3>27/November/2026</h3>
-<sub>
-
-```diff
-• Update the Node.js engine requirement in package.json to allow compatibility with all Node.js 18.x versions.
-• Broaden the project runtime version support to improve compatibility across different environments.
-• Expand the ffmpeg native bridge to support image conversion and direct argument execution.
-• Introduce new demuxers for Matroska, TS, and image formats to improve container support.
-• Add advanced ffmpeg pipeline options like video filters, frame control, and stream mapping.
-• Integrate native ffmpeg argument execution into the Pinterest and X scrapers to bypass external dependencies.
-• Implement internal support for image processing and network-based inputs within the ffmpeg package.
-
-________________________
-
-* Edit "lib/package/ffmpeg/bridge.js"
-* Edit "lib/package/ffmpeg/index.d.ts"
-* Edit "lib/package/ffmpeg/index.js"
-* Edit "lib/package/ffmpeg/lib/cli.js"
-* Edit "lib/package/ffmpeg/lib/demux/index.js"
-* Edit "lib/package/ffmpeg/lib/pipeline.js"
-* Edit "lib/scrapers/src/pinterest.js"
-* Edit "lib/scrapers/src/x.js"
-* Edit "plugins/dl/e621.js"
-* Edit "plugins/dl/pornhub.js"
-* Edit "plugins/main/channel.js"
-+ Add "lib/package/ffmpeg/lib/bsf.js"
-+ Add "lib/package/ffmpeg/lib/compat.js"
-+ Add "lib/package/ffmpeg/lib/demux/image.js"
-+ Add "lib/package/ffmpeg/lib/demux/matroska.js"
-+ Add "lib/package/ffmpeg/lib/demux/merge.js"
-+ Add "lib/package/ffmpeg/lib/demux/ts.js"
-+ Add "lib/package/ffmpeg/lib/ffargs.js"
-+ Add "lib/package/ffmpeg/lib/filter/video.js"
-+ Add "lib/package/ffmpeg/lib/image/bmp.js"
-+ Add "lib/package/ffmpeg/lib/image/frame.js"
-+ Add "lib/package/ffmpeg/lib/image/gif.js"
-+ Add "lib/package/ffmpeg/lib/image/index.js"
-+ Add "lib/package/ffmpeg/lib/image/jpeg.js"
-+ Add "lib/package/ffmpeg/lib/image/png.js"
-+ Add "lib/package/ffmpeg/lib/net.js"
-* Edit "package.json"
 ```
 </sub>
