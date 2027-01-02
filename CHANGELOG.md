@@ -1,3 +1,19 @@
+<h3>03/January/2027</h3>
+<sub>
+
+```diff
+• Switch the Facebook scraper in lib/scrapers/src/facebook.js from savereels.io and ffmpeg thumbnail extraction to the savefrom.net worker endpoint.
+• Update the Facebook video resolver referer in lib/packages/ai/mcp.js to https://en.savefrom.net/ to match the new scraper.
+• Allow install scripts for @whiskeysockets/baileys in package.json.
+
+________________________
+
+* Edit "lib/packages/ai/mcp.js"
+* Edit "lib/scrapers/src/facebook.js"
+* Edit "package.json"
+```
+</sub>
+
 <h3>02/January/2027</h3>
 <sub>
 
@@ -256,39 +272,5 @@ ________________________
 * Edit "plugins/tools/say.js"
 * Edit "plugins/tools/upload.js"
 + Add "plugins/group/theme.js"
-```
-</sub>
-
-<h3>28/November/2026</h3>
-<sub>
-
-```diff
-• Improved the Pinterest preview interface with refined CSS and automatic dark mode support.
-• Adjusted the maximum result limit for Pinterest searches to 12 for better resource management.
-• Refined Baileys internal error detection in lib/main.js by checking stack frames and fatal signatures while lowering the ignored error window and threshold.
-• Updated @hiroosy/baileys-lite dependency to ^0.4.6 in package.json.
-• Added error handling around message reactions and readMessages calls in lib/utils/handler.js and plugins/main/ping.js to prevent unhandled rejections.
-• Added a comment in config.example.js documenting the browser setting for fixing viewonce issues.
-• Upgrade the default AI model to gemini-4-hydrogen in lib/package/ai/mcp.js
-• Add mandatory project-aware coding and structural rules to prompt.txt
-• Implement project import validation helper to detect invalid paths in lib/package/ai/tools/files.js
-• Optimize command fuzzy matching with Damerau-Levenshtein in lib/utils/handler.js
-• Update AI help menu in plugins/ai/ai.js to reflect the new default model
-
-________________________
-
-* Edit "lib/package/ai/mcp.js"
-* Edit "lib/package/ai/prompt.txt"
-* Edit "lib/package/ai/tools/files.js"
-* Edit "lib/package/ai/tools/web.js"
-* Edit "lib/utils/handler.js"
-* Edit "plugins/ai/ai.js"
-* Edit "plugins/main/menu.js"
-* Edit "plugins/tools/resize.js"
-* Edit "config.example.js"
-* Edit "lib/main.js"
-* Edit "package.json"
-* Edit "plugins/main/ping.js"
-* Edit "plugins/dl/pinterest.js"
 ```
 </sub>
